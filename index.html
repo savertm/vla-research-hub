@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLA Research Hub — 2022~2026 논문·자료 인덱스</title>
+<style>
+  :root {
+    --bg:#fafafa; --card:#fff; --elev:#f4f4f6; --fg:#1a1a1a; --muted:#555; --faint:#888;
+    --accent:#2563eb; --accent-l:#dbeafe; --purple:#7c3aed; --purple-l:#ede9fe;
+    --green:#059669; --green-l:#d1fae5; --orange:#ea580c; --orange-l:#ffedd5;
+    --pink:#db2777; --pink-l:#fce7f3; --cyan:#0891b2; --cyan-l:#cffafe;
+    --border:#e5e7eb; --shadow:0 1px 3px rgba(0,0,0,.05),0 4px 12px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark){:root{
+    --bg:#0d0d10; --card:#16171b; --elev:#1f2025; --fg:#ececef; --muted:#a8a8b0; --faint:#70707a;
+    --accent:#60a5fa; --accent-l:#1e3a8a; --purple:#a78bfa; --purple-l:#4c1d95;
+    --green:#34d399; --green-l:#064e3b; --orange:#fb923c; --orange-l:#7c2d12;
+    --pink:#f472b6; --pink-l:#831843; --cyan:#22d3ee; --cyan-l:#164e63;
+    --border:#2a2b32; --shadow:0 1px 3px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.2);
+  }}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Segoe UI",sans-serif;
+       background:var(--bg);color:var(--fg);line-height:1.6;font-size:15px;}
+  header{background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff;padding:40px 24px 30px;text-align:center;}
+  header h1{margin:0 0 8px;font-size:2em;font-weight:700;}
+  header p{margin:0;opacity:.92;font-size:.95em;}
+  header .stat{margin-top:12px;font-size:.85em;opacity:.85;}
+  .controls{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--border);
+            padding:14px 20px;backdrop-filter:blur(10px);box-shadow:0 2px 8px rgba(0,0,0,.03);}
+  .controls .inner{max-width:1100px;margin:0 auto;}
+  #search{width:100%;padding:10px 14px;font-size:1em;border:1px solid var(--border);border-radius:10px;
+          background:var(--bg);color:var(--fg);margin-bottom:10px;}
+  #search:focus{outline:2px solid var(--accent);border-color:transparent;}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .fbtn{font-size:.82em;padding:5px 11px;border-radius:14px;border:1px solid var(--border);
+        background:var(--bg);color:var(--muted);cursor:pointer;transition:all .12s;}
+  .fbtn:hover{border-color:var(--accent);color:var(--accent);}
+  .fbtn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .fbtn.haslocal{margin-left:auto;}
+  main{max-width:1100px;margin:0 auto;padding:24px 20px 70px;}
+  .catsec{margin-bottom:14px;scroll-margin-top:130px;}
+  .cathead{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--border);}
+  .cathead h2{margin:0;font-size:1.3em;}
+  .cathead .cnt{font-size:.8em;color:var(--faint);}
+  .catdesc{font-size:.85em;color:var(--muted);margin:0 0 12px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;}
+  .item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);}
+  .item h3{margin:0 0 4px;font-size:1.02em;}
+  .item .sum{font-size:.88em;color:var(--muted);margin:4px 0 8px;}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}
+  .tag{font-size:.72em;padding:1px 7px;border-radius:10px;background:var(--elev);color:var(--faint);}
+  .tag.venue{background:var(--accent-l);color:var(--accent);}
+  .links{display:flex;gap:6px;flex-wrap:wrap;}
+  .lk{font-size:.78em;padding:3px 9px;border-radius:8px;text-decoration:none;font-weight:500;}
+  .lk.guide{background:var(--purple-l);color:var(--purple);}
+  .lk.ppt{background:var(--orange-l);color:var(--orange);}
+  .lk.pdf{background:var(--pink-l);color:var(--pink);}
+  .lk.ext{background:var(--elev);color:var(--muted);}
+  .lk:hover{filter:brightness(.95);}
+  .none{color:var(--faint);text-align:center;padding:40px;font-size:.9em;}
+  footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--border);color:var(--faint);font-size:.85em;}
+  footer code{background:var(--elev);padding:1px 6px;border-radius:4px;font-size:.92em;}
+  .updnote{background:var(--cyan-l);border-left:4px solid var(--cyan);border-radius:0 8px 8px 0;padding:12px 16px;margin:16px 0;font-size:.88em;}
+  .item.clickable{cursor:pointer;}
+  .item.clickable:hover{border-color:var(--accent);}
+  .more{font-size:.7em;color:var(--accent);font-weight:500;}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;padding:20px;}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;padding:26px 28px;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.3);}
+  .modal h2{margin:0 0 4px;font-size:1.4em;}
+  .mclose{position:absolute;top:14px;right:18px;cursor:pointer;font-size:1.2em;color:var(--faint);}
+  .mclose:hover{color:var(--fg);}
+  .mtag{font-size:.78em;color:var(--purple);font-weight:600;}
+  .mdet{font-size:.95em;line-height:1.7;color:var(--fg);margin:10px 0 0;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 VLA Research Hub</h1>
+  <p>Vision-Language-Action 모델 · 강화학습 · 복구/추론 · World Model — 2022~2026 논문·자료 인덱스</p>
+  <div class="stat" id="hstat"></div>
+</header>
+
+<div class="controls">
+  <div class="inner">
+    <input id="search" type="text" placeholder="🔎 검색 (제목·요약·태그) — 예: latent, recovery, π0, CVPR, world model">
+    <div class="filters" id="filters"></div>
+  </div>
+</div>
+
+<main id="main"></main>
+
+<div id="modal" class="modal-bg" onclick="if(event.target.id==='modal')closeM()">
+  <div class="modal"><span class="mclose" onclick="closeM()">✕</span><div id="mbody"></div></div>
+</div>
+
+<footer>
+  <div class="updnote">
+    <strong>🔄 논문 추가하는 법</strong>: 이 파일의 <code>&lt;script&gt;</code> 안 <code>DATA</code> 배열에 한 줄 추가하면 자동으로 카드 생성·검색됨.<br>
+    형식: <code>{t:"제목", c:"카테고리키", s:"한줄요약", tag:["태그"], a:"arxiv-id 또는 url", l:[{n:"표시명", f:"파일명", k:"guide|ppt|pdf"}]}</code><br>
+    카테고리키: core / rl / recovery / reasoning / worldmodel / interp / diffusion / action / benchmark / dataset / framework
+  </div>
+  <p style="margin-top:10px;color:var(--faint);">2022~2026 VLA 논문·자료 인덱스. 카드 클릭 시 상세 요약, 자료 버튼으로 원문/슬라이드 이동.</p>
+</footer>
+
+<script>
+const CATS = {
+  core:        "1️⃣ Core VLA Models",
+  rl:          "2️⃣ RL for VLA",
+  recovery:    "3️⃣ Self-Correction / Recovery",
+  reasoning:   "4️⃣ Reasoning / Chain-of-Thought",
+  worldmodel:  "5️⃣ World Models",
+  interp:      "6️⃣ Analysis / Interpretability",
+  diffusion:   "7️⃣ Diffusion / Flow Matching",
+  action:      "8️⃣ Action Representation",
+  benchmark:   "9️⃣ Benchmarks",
+  dataset:     "🔟 Datasets",
+  framework:   "🧰 Frameworks / Codebases",
+};
+const CATDESC = {
+  core:       "이미지+언어 → 로봇 행동을 내는 '기본 정책' 모델들. AR / Flow-Matching / Diffusion / Discrete-Diffusion 계열.",
+  rl:         "VLA를 강화학습으로 fine-tune — 성공 demo 너머의 성능·일반화 확보.",
+  recovery:   "잘못 갔을 때 스스로 인지하고 복구. 외부 VLM 감지 / 내부 hidden-state 감지 / RL 복구 등 방식 분기.",
+  reasoning:  "행동하기 전 '생각'(chain-of-thought)을 끼움. 토큰 / latent / visual subgoal 등.",
+  worldmodel: "'이 행동을 하면 미래가 어떻게 될지'를 예측하는 world model을 VLA에 결합. pixel vs latent 예측.",
+  interp:     "VLA 내부(hidden state)를 들여다봐 '무엇을 진짜 쓰는지' 분석.",
+  diffusion:  "연속 action을 만드는 생성 방식 — 노이즈에서 점점 다듬는 diffusion / flow matching.",
+  action:     "action을 어떻게 표현·토큰화하느냐 (discrete bin / FAST / flow head 등).",
+  benchmark:  "VLA 성능을 재는 평가 환경 (sim / 실제 로봇 / real-proxy / perturbation robustness).",
+  dataset:    "VLA 학습용 대규모 로봇 데이터셋.",
+  framework:  "VLA+RL 학습을 돌리는 코드/라이브러리.",
+};
+
+// ── 논문 데이터 ──
+const DATA = [
+  // Core VLA Models
+  {t:"RT-1", c:"core", s:"VLA 시초 (Google 2022)", tag:["AR","35M"]},
+  {t:"RT-2", c:"core", s:"Web-pretrained VLA (Google 2023)", tag:["AR","55B"]},
+  {t:"Octo", c:"core", s:"첫 Open VLA, diffusion head (Stanford 2023)", tag:["Diffusion"]},
+  {t:"OpenVLA", c:"core", s:"첫 large open VLA", tag:["AR","7B"], a:"2406.09246", l:[{n:"리뷰",f:"openvla.pptx",k:"ppt"}]},
+  {t:"OpenVLA-OFT", c:"core", s:"parallel decoding 26× faster, RLinf-native", tag:["AR","7B"], a:"openvla-oft.github.io", l:[{n:"리뷰",f:"openvla_oft.pptx",k:"ppt"}]},
+  {t:"π₀", c:"core", s:"첫 large Flow Matching VLA (Physical Intelligence)", tag:["FM","3B"], a:"2410.24164", l:[{n:"리뷰",f:"pi0.pptx",k:"ppt"}]},
+  {t:"π₀.₅", c:"core", s:"π₀ 개선판, open-world 일반화", tag:["FM","3B"]},
+  {t:"SmolVLA", c:"core", s:"가장 작은 효율 VLA (HuggingFace)", tag:["FM","0.45B"], a:"2506.01844", l:[{n:"리뷰",f:"smolvla.pptx",k:"ppt"}]},
+  {t:"VLA-JEPA", c:"core", s:"Latent world model로 VLA (JEPA). 최근 robustness 비판 누적", tag:["JEPA","2B","2026-02"], a:"2602.10098", l:[{n:"비판/구조 deep-dive",f:"Fast_WAM_and_JEPA_Critique.html",k:"guide"}]},
+  {t:"VLA-Adapter", c:"core", s:"가벼운 adapter on VLM", tag:["0.5B","AR"]},
+  {t:"CogACT", c:"core", s:"Componentized architecture", tag:["AR"]},
+  {t:"GR00T-N1.5", c:"core", s:"Humanoid foundation (NVIDIA)", tag:["NVIDIA"]},
+  {t:"LLaDA-VLA", c:"core", s:"첫 discrete diffusion VLA", tag:["Discrete-Diff"], l:[{n:"리뷰",f:"discrete_diffusion_vla.pptx",k:"ppt"}]},
+  {t:"InstructVLA", c:"core", s:"Instruction tuning for VLAs", tag:["ICLR2026"]},
+  {t:"Fast-WAM", c:"core", s:"video DiT + 단일 forward pass = 190ms. LIBERO 97.6%, RoboTwin 91.8%", tag:["WAM","6B","2026-03","Tsinghua"], a:"2603.16666", l:[{n:"비판/비교",f:"Fast_WAM_and_JEPA_Critique.html",k:"guide"}]},
+  {t:"VLA 기초 종합", c:"core", s:"AR 트랙 종합 (OpenVLA + OFT + 벤치마크 + SimpleVLA-RL)", tag:["입문","종합"], l:[{n:"AR가이드",f:"VLA_AR_Guide.html",k:"guide"},{n:"슬라이드",f:"vla_ar_guide.pptx",k:"ppt"}]},
+
+  // RL for VLA
+  {t:"SimpleVLA-RL", c:"rl", s:"Modified GRPO for VLA. sparse 성공 보상만으로 fine-tune", tag:["ICLR2026","GRPO"], a:"github.com/PRIME-RL/SimpleVLA-RL", l:[{n:"리뷰",f:"simplevla_rl.pptx",k:"ppt"}]},
+  {t:"FPO (Flow Policy Optimization)", c:"rl", s:"Flow Matching policy용 PPO 우회(FM-loss likelihood proxy)", tag:["ICLR2026","FM-RL"], a:"2510.09976"},
+  {t:"RIPT-VLA", c:"rl", s:"Critic-free RLOO, 1 demo로 4→97%. 4×A5000 24GB", tag:["NeurIPS2025","RLOO"], a:"2505.17016"},
+  {t:"RL4VLA", c:"rl", s:"PPO>GRPO>DPO 비교 (LLM-RL 통념과 반대)", tag:["NeurIPS2025","PPO"], a:"2505.19789"},
+  {t:"VLA-RL", c:"rl", s:"OpenVLA online RL, ~48 GPU-hr로 π0-FAST 매칭", tag:["online-RL"], a:"2505.18719"},
+  {t:"VLA-RFT", c:"rl", s:"0.5B + 138M WM, 400 step RL — 가장 가벼움", tag:["WM-RL"], a:"2510.00406"},
+  {t:"ReinFlow", c:"rl", s:"Flow matching RL framework", tag:["FM-RL"]},
+  {t:"World4RL", c:"rl", s:"Diffusion WM + RL refinement", tag:["WM-RL","2025"]},
+  {t:"WMPO", c:"rl", s:"World Model Policy Optimization", tag:["WM-RL"], l:[{n:"논문",f:"WMPO.pdf",k:"pdf"}]},
+  {t:"ConRFT", c:"rl", s:"Offline BC+Q → online consistency RL (real robot)", tag:["RSS2025","real-only"], a:"2502.05450"},
+
+  // Self-Correction / Recovery
+  {t:"FIPER", c:"recovery", s:"embedding-space로 실패 예측 (detection only, 복구 없음)", tag:["NeurIPS2025","detection"], a:"2510.09459"},
+  {t:"CycleVLA", c:"recovery", s:"subtask backtrack + MBR retry. 외부 VLM 감지, RL 아님(test-time)", tag:["2026","test-time"], a:"2601.02295"},
+  {t:"FailSafe", c:"recovery", s:"실패 추론 + recovery (VLM 기반)", tag:["2025"], a:"2510.01642"},
+  {t:"FPC-VLA", c:"recovery", s:"dual-model VLM supervisor가 실패 예측+correction", tag:["2026"], a:"2509.04018"},
+  {t:"RoboFAC", c:"recovery", s:"failure analysis+correction (SFT, multimodal)", tag:["2025","SFT"], a:"2505.12224"},
+  {t:"Reflective Self-Adaptation", c:"recovery", s:"VLM이 reward 합성 → RL correction (외부 감지)", tag:["2025","RL"], a:"2510.12710"},
+
+  // Reasoning / CoT
+  {t:"ECoT (Embodied CoT)", c:"reasoning", s:"Token CoT (explicit, 느림)", tag:["token-CoT"], l:[{n:"리뷰",f:"ECoT_Review.pptx",k:"ppt"}]},
+  {t:"CoT-VLA", c:"reasoning", s:"Visual CoT — subgoal 이미지로 분해 (NVIDIA CVPR2025). action chunk 안에서 mid-step verification 없음", tag:["NVIDIA","CVPR2025","subgoal","goal-gen"], a:"2503.22020"},
+  {t:"ACoT-VLA", c:"reasoning", s:"Action CoT — coarse action intent로 추론 (AgibotTech)", tag:["CVPR2026","action-CoT"], a:"2601.11404", l:[{n:"리뷰",f:"ACoT-VLA_Review.pptx",k:"ppt"}]},
+  {t:"ForeAct", c:"reasoning", s:"Visual foresight planning — subtask + 미래 이미지 생성", tag:["CVPR2026","foresight"], a:"2602.12322", l:[{n:"논문",f:"ForeAct.pdf",k:"pdf"}]},
+  {t:"LaRA-VLA", c:"reasoning", s:"Latent CoT (SFT only, open-loop)", tag:["ICML2026","latent-CoT"], a:"2602.01166", l:[{n:"리뷰",f:"LaRA-VLA_Review.pptx",k:"ppt"}]},
+  {t:"LaST-R1", c:"reasoning", s:"Latent CoT + RL (LAPO). DINOv3 미래 frame target. 4×A5000 학습", tag:["latent-CoT","RL"], a:"2604.28192", l:[{n:"완전가이드",f:"LaST-R1_Guide.html",k:"guide"}]},
+  {t:"LaST₀", c:"reasoning", s:"Latent spatio-temporal CoT (multi-step, SFT)", tag:["latent-CoT"], a:"2601.05248"},
+  {t:"ThinkAct", c:"reasoning", s:"reasoning MLLM이 replan (visual closed-loop)", tag:["NeurIPS2025"], a:"2507.16815", l:[{n:"논문",f:"ThinkAct.pdf",k:"pdf"}]},
+
+  // World Models
+  {t:"VLAW", c:"worldmodel", s:"Pixel world model(Ctrl-World) + VLA iterative co-improve", tag:["ICML2026","pixel-WM"], a:"2602.12063", l:[{n:"완전가이드",f:"VLAW_Guide.html",k:"guide"}]},
+  {t:"Ctrl-World", c:"worldmodel", s:"SVD-based action-conditioned (VLAW backbone)", tag:["ICLR2026","~2B"], a:"2510.10125"},
+  {t:"DINO-WM", c:"worldmodel", s:"DINOv2 latent world model (efficient)", tag:["latent-WM"]},
+  {t:"Dreamer V1~V3", c:"worldmodel", s:"Latent recurrent WM + actor-critic (RL)", tag:["latent-WM","RL"]},
+  {t:"DreamVLA", c:"worldmodel", s:"structured world knowledge 예측 (passive)", tag:["NeurIPS2025"], a:"2507.04447"},
+  {t:"DreamPlan", c:"worldmodel", s:"video WM + RL fine-tuning (high-level planning)", tag:["2026","RL"], a:"2603.16860"},
+  {t:"GAIA-1", c:"worldmodel", s:"Pixel video diffusion 9B (자율주행)", tag:["Wayve","9B"]},
+  {t:"UniSim", c:"worldmodel", s:"Pixel + action conditioning (manipulation)", tag:["Stanford"]},
+
+  // Analysis / Interpretability
+  {t:"Not All Features Are Created Equal", c:"interp", s:"OpenVLA-OFT layer-17서 prompt 99.3% 인코딩 but 'NOT used' = vision shortcut 증거", tag:["probing","SAE","2026"], a:"2603.19233"},
+  {t:"LangForce", c:"interp", s:"VLM의 vision/language 기여도 Bayesian 분해", tag:["2026","decomposition"], a:"2601.15197"},
+  {t:"When Vision Overrides Language", c:"interp", s:"CAG — counterfactual action guidance, vision shortcut 검출+완화", tag:["2026","grounding"], a:"2602.17659"},
+  {t:"Embodied Interpretability", c:"interp", s:"Causal understanding → generalization", tag:["ICML2026"]},
+  {t:"RoboAlign", c:"interp", s:"Test-time language grounding", tag:["test-time"]},
+  {t:"LLM hidden-state hallucination", c:"interp", s:"query activation만으로 생성 전 84% 예측 (hidden-state probing 전제 실증)", tag:["LLM","probing"], a:"2407.03282"},
+  {t:"Eyes Wide Shut?", c:"interp", s:"CLIP visual blindspots (Tong 2024)", tag:["2024","VLM"]},
+
+  // Diffusion / Flow Matching
+  {t:"Flow Matching 입문~RL", c:"diffusion", s:"FM 개념부터 RL 적용까지 (자체 가이드 슬라이드)", tag:["입문","종합"], l:[{n:"슬라이드",f:"flow_matching.pptx",k:"ppt"}]},
+  {t:"Diffusion Policy", c:"diffusion", s:"Visuomotor diffusion 시초 (Chi 2023)", tag:["2023"]},
+  {t:"Flow Matching", c:"diffusion", s:"Diffusion 대안, velocity field (Lipman 2023)", tag:["2023","foundational"]},
+  {t:"Streaming Flow Policy", c:"diffusion", s:"action trajectory를 flow trajectory로", tag:["2025"], a:"2505.21851"},
+  {t:"SeedPolicy", c:"diffusion", s:"Self-evolving diffusion, horizon scaling", tag:["2026"], a:"2603.05117"},
+
+  // Action Representation
+  {t:"AR token replacement", c:"action", s:"256 bin × 7-DoF, Llama vocab 31744-31999 (RT-2/OpenVLA)", tag:["discrete"]},
+  {t:"FAST", c:"action", s:"DCT 기반 frequency action tokenization", tag:["compress"]},
+  {t:"Flow Matching head", c:"action", s:"velocity field 예측, multi-step Euler (π₀/SmolVLA)", tag:["continuous"]},
+
+  // Benchmarks
+  {t:"벤치마크 종합 정리", c:"benchmark", s:"LIBERO/CALVIN/ManiSkill/SimplerEnv/DROID 비교 (자체 슬라이드)", tag:["종합","입문"], l:[{n:"슬라이드",f:"benchmarks.pptx",k:"ppt"}]},
+  {t:"LIBERO (4 suites)", c:"benchmark", s:"표준 manipulation sim — Spatial/Object/Goal/Long 각 10 task", tag:["sim"]},
+  {t:"LIBERO-PRO", c:"benchmark", s:"perturbation 시 SOTA 모델들 0%로 붕괴 — 'LIBERO는 memorization' 비판", tag:["sim","robust","2025-10"], a:"2510.03827"},
+  {t:"LIBERO-Plus / RoboTwin 2.0", c:"benchmark", s:"WAM vs VLA robustness 비교 (VLA-JEPA 77.9% < Cosmos-Policy 82.2%)", tag:["sim","robust","2026"], a:"2603.22078"},
+  {t:"SimplerEnv", c:"benchmark", s:"real-world transfer proxy", tag:["sim-proxy"]},
+  {t:"ManiSkill3", c:"benchmark", s:"GPU-parallel manipulation, RLinf-native", tag:["sim"]},
+  {t:"DROID", c:"benchmark", s:"실제 로봇 표준 셋업 + 76K 데이터", tag:["real","dataset"]},
+  {t:"CALVIN", c:"benchmark", s:"Long-horizon language tasks", tag:["sim"]},
+  {t:"VLABench", c:"benchmark", s:"종합 VLA 평가 (ACoT-VLA 사용)", tag:["sim"]},
+
+  // Datasets
+  {t:"Open-X-Embodiment", c:"dataset", s:"970K trajectory, 22 embodiment 통합", tag:["970K"]},
+  {t:"BridgeV2", c:"dataset", s:"60K trajectory (WidowX)", tag:["60K"]},
+  {t:"LeRobot Community", c:"dataset", s:"오픈 community 데이터 (SmolVLA 학습)", tag:["open"]},
+
+  // Frameworks
+  {t:"RLinf", c:"framework", s:"VLA+RL 통합 (OpenVLA-OFT, π₀ native). hybrid GPU allocation", tag:["RL"], a:"github.com/RLinf/RLinf"},
+  {t:"LeRobot", c:"framework", s:"VLA 학습 표준 라이브러리 (HuggingFace)", tag:["library"]},
+  {t:"openpi", c:"framework", s:"π₀/π₀.₅ 공식 코드 (Physical Intelligence)", tag:["code"]},
+];
+
+// ── 상세 요약 (논문 클릭 시 모달) ──
+const DETAILS = {
+  "VLA-JEPA": "Latent world model을 VLA에 적용 (JEPA, LeCun 철학). 핵심: inference는 '현재 frame→latent 압축→행동'이고, '미래 예측'은 학습 목표일 뿐 — 그 목표가 latent을 정적 사진이 아니라 동적(행동중심) 압축으로 만든다. Leakage-free: 미래 frame을 target으로만 쓰고 입력엔 안 줌. base=Qwen3-VL-2B + V-JEPA2 + DiT-B(flow matching action head). LIBERO 97.2%. 다만 LIBERO-Plus 77.9%, SimplerEnv WidowX-Spoon 12.5%로 robustness/dexterous에서 약점 노출. JEPA 자체의 representation collapse 위험도 비판받음.",
+  "Fast-WAM": "Tsinghua + Galaxea AI (arXiv:2603.16666, 2026-03). 'WAM의 성능 이득은 video co-training에서 오는 것이지 test-time future imagination에서 오는 게 아니다'. 핵심: Wan2.2-5B video DiT를 학습 때만 video 생성으로 co-train, 추론 때는 video 생성 호출 안 함 → single forward pass = 190ms. ~6B params (video DiT 5B + action expert 1B). LIBERO 97.6% (π0.5 96.9, Motus 97.7), RoboTwin 2.0 avg 91.8%. Video co-training 빼면 real-world towel folding 10%로 붕괴 — pretraining 자체가 성능 원천임을 확인.",
+  "LaST-R1": "Latent Chain-of-Thought + RL(LAPO). 토큰 대신 2560-d 연속 벡터로 추론 후 행동. DINOv3로 '미래 frame feature'를 latent target으로 사용(implicit world model). RL로 latent 공간 자체를 reshape. 단 open-loop(실패감지·재사고 없음). base=Qwen3-VL-4B. LIBERO 99.9%, real +22.5%p, ECoT보다 10× 빠름. 4×A5000 학습.",
+  "VLAW": "Pixel world model(Ctrl-World, ~2B SVD)과 VLA를 번갈아 키우는 iterative co-improvement. 무겁고(video diffusion) 추론 느림.",
+  "FIPER": "Generative IL policy의 embedding space에서 RND로 OOD 감지 + action-chunk entropy로 실패 예측. 'internal 표현으로 실패 예측 가능' 전제 실증. 단 diffusion/flow policy 대상이고 감지만 — 복구는 안 함.",
+  "CoT-VLA": "NVIDIA, CVPR 2025. task를 subgoal '이미지'로 분해 — '다음 도달할 상태'를 픽셀로 그린 뒤 그에 맞춰 행동. 본인 paper §5에서 한계 자인: 'grasping failures from action chunking', 'discontinuous actions between chunks and lacks high-frequency feedback', 'still struggles with out-of-distribution subgoal generation (40% gap)'. 7× inference slowdown. Code/weights 미공개 (2026-06).",
+  "ACoT-VLA": "AgibotTech, CVPR 2026. Action Chain-of-Thought — 추론을 coarse action intent 시퀀스로. Explicit Action Reasoner(coarse 궤적) + Implicit Action Reasoner(latent prior). LIBERO 98.5%.",
+  "ForeAct": "CVPR 2026. Visual foresight planning — VLM이 subtask 생성 → 미래 관측 이미지 생성(ImGen) → 그걸 VLA 입력에 덧붙여 closed-loop.",
+  "RIPT-VLA": "Critic-free RLOO(leave-one-out advantage)를 OpenVLA-OFT 7B에 적용. 단 1개 demo로 4%→97%(15 iter)의 극단적 sample efficiency. 4×A5000 24GB.",
+  "Not All Features Are Created Equal": "OpenVLA-OFT 포함 6개 VLA를 SAE+linear probe로 해부. layer-17 activation으로 prompt를 99.3% 분류 가능하지만 'encoded but NOT used' — 정보는 있는데 안 씀. vision shortcut/instruction 무시의 mechanistic 증거.",
+  "When Vision Overrides Language": "CAG(Counterfactual Action Guidance) — language-conditional vs unconditional 비교로 vision shortcut 검출·완화. counterfactual failure 9.4%↓, success +17.2%.",
+  "OpenVLA": "첫 large open VLA(7B, AR). Llama-2 backbone + SigLIP/DINOv2. action을 256 bin 토큰으로. 거의 모든 VLA-RL 연구의 baseline.",
+  "π₀": "첫 large Flow Matching VLA(3B, Physical Intelligence). VLM(PaliGemma) + action expert가 같은 transformer에서 attention 공유(action 토큰이 img/lang을 직접 attend). action은 노이즈→flow matching denoise.",
+  "SmolVLA": "가장 작은 효율 VLA(0.45B, HuggingFace). SmolVLM2 + flow matching head.",
+  "OpenVLA-OFT": "OpenVLA의 Optimized Fine-Tuning. action을 한 토큰씩(AR) 대신 parallel decoding으로 한 번에 → 26× 빠름. continuous action + L1 regression. RLinf-native라 RL 붙이기 쉬움.",
+  "π₀.₅": "π₀의 후속. open-world 일반화 강화(새 환경·물체). 3B flow matching. lerobot로 공개.",
+  "LLaDA-VLA": "첫 discrete diffusion VLA. action 토큰을 masked diffusion으로 생성(한 번에 일부 마스킹→복원 반복). AR도 continuous-FM도 아닌 제3의 길.",
+  "SimpleVLA-RL": "VLA를 GRPO 변형으로 RL fine-tune. sparse 성공 보상만으로 OpenVLA류 끌어올림.",
+  "FPO (Flow Policy Optimization)": "Flow matching 정책용 RL. 문제: FM은 likelihood 계산이 어려워(ODE) 표준 PPO 직접 적용 불가 → FPO가 FM-loss 기반 likelihood proxy로 PPO surrogate 우회. ICLR'26.",
+  "RL4VLA": "RL이 VLA 일반화에 주는 효과 실증 연구. 핵심 발견: PPO > GRPO > DPO (LLM-RL의 GRPO/DPO 선호와 반대). execution 일반화 +42.6%(unseen 물체/책상). OpenVLA+ManiSkill, 단일 80GB GPU.",
+  "VLA-RL": "OpenVLA-7B에 online RL(vLLM inference + Ray 분산). ~48 GPU-hr로 상용 π0-FAST 매칭.",
+  "VLA-RFT": "가장 가벼운 RL VLA. VLA-Adapter(0.5B) + 138M 작은 world model 위에서 RL. 단 400 step으로 LIBERO 86.6→91.1. world model이 sparse reward를 dense하게.",
+  "ECoT (Embodied CoT)": "행동 전 추론을 '텍스트 토큰'으로 명시(Let me think... 물체 위치, 계획). 해석 가능하지만 매 step 수십~수백 토큰 생성 → 느림.",
+  "LaRA-VLA": "Latent CoT를 curriculum으로 학습(explicit text/visual CoT → 점진적으로 latent로 전환). SFT only(RL 없음), open-loop. Qwen3-VL base. ICML2026.",
+  "LaST₀": "Latent spatio-temporal CoT. 미래의 visual dynamics + 3D 구조 + proprioceptive를 multi-step 예측(forward). SFT only, closed-loop 복구 없음. Janus-Pro 1B base, RLBench 평가.",
+  "ThinkAct": "reasoning MLLM(GRPO, visual reward)이 계획→행동. video 관측으로 실패 감지→replan하는 closed-loop self-correction. 단 감지가 hidden-state가 아닌 'visual'이고 정량 recovery-rate 없이 데모만. NeurIPS2025.",
+  "CycleVLA": "Proactive self-correction. VLM이 카메라뷰+subtask로 실패를 미리 예측 → subtask backtrack + MBR decoding으로 재시도(샘플 8개 중 best). RL 아님(test-time). +6~10pp.",
+  "FailSafe": "VLA 실패를 추론하고 ground-truth 궤적 쪽으로 nudge하는 recovery. VLM 기반 감지.",
+  "FPC-VLA": "Dual-model: base VLA + VLM supervisor. supervisor가 vision-language query로 action 실행 가능성 평가 → 실패 예측+correction. 외부 supervisor 의존.",
+  "RoboFAC": "로봇 실패 분석·교정 프레임워크. Qwen2.5-VL을 failure 데이터(9,440 궤적+78,623 QA)로 SFT → task 이해+failure 분석+correction. RL 아님(SFT). multimodal 외부 추론.",
+  "Reflective Self-Adaptation": "Failure-Driven Reflective RL. VLM이 실패를 인과적으로 분석해 dense reward를 자동 합성 → 그 reward로 policy gradient RL. 감지는 외부 VLM(visual+trajectory).",
+  "Ctrl-World": "SVD(Stable Video Diffusion) 기반 action-conditioned video world model(~2B). DROID 95K로 학습. VLAW의 backbone. 추론 느림(~10s/step on A100).",
+  "DINO-WM": "DINOv2 latent에서 dynamics를 예측하는 효율적 world model. action-conditioned rollout(counterfactual) 가능. reasoning·language 결합은 없음.",
+  "Dreamer V1~V3": "RSSM latent world model + actor-critic. '상상(imagination)' 속에서 정책을 학습. action-conditioned latent rollout의 원조(게임/제어). VLA·language는 없음.",
+  "DreamVLA": "미래의 structured world knowledge(dynamic region/depth/semantic feature)를 예측(passive forecast, counterfactual 아님). reasoning·RL 없음, SFT. LIBERO 92.6%. NeurIPS2025.",
+  "LangForce": "VLA의 vision/language 기여도를 Bayesian으로 분해(latent action queries). '정책이 instruction을 얼마나 쓰나'를 정량화.",
+  "Embodied Interpretability": "VLA의 causal understanding이 generalization으로 이어지는지 분석. hidden-state level 해석. ICML2026.",
+  "LLM hidden-state hallucination": "LLM이 답 생성 '전에' query의 last-token activation만으로 hallucination을 84% 예측. '내부 표현에 실패 신호가 있다'는 hidden-state probing의 LLM 실증. 단 cross-task 일반화는 약함(probe overfitting 경계).",
+  "LIBERO (4 suites)": "표준 manipulation sim. Spatial/Object/Goal/Long 4개 suite × 10 task. demo로 학습 → sim에서 직접 실행해 성공률 측정.",
+  "LIBERO-PRO": "LIBERO에 조명·배경·물체배치 등 perturbation을 준 robustness 벤치. 핵심 발견: standard LIBERO에서 >90% 받는 SOTA 모델들이 perturbation 시 0.0%로 붕괴 — 'memorization' 비판의 근거.",
+  "LIBERO-Plus / RoboTwin 2.0": "WAM (Cosmos-Policy 82.2, LingBot-VA 등) vs VLA (VLA-JEPA 77.9, π0.5 85.7) robustness 비교 — WAM 계열이 visual perturbation에 더 강함을 보임. arXiv:2603.22078.",
+  "DROID": "실제 로봇 표준 셋업(Franka+Robotiq+카메라 3대) + 18개 기관 76K 궤적. 거의 모든 VLA의 pretraining 데이터.",
+  "Diffusion Policy": "Visuomotor diffusion의 시초(Chi 2023). action을 DDPM으로 생성 → multi-modal 행동 표현. 이후 FM/VLA action head의 토대.",
+  "Flow Matching": "Lipman 2023. diffusion 대안 — velocity field를 직접 학습(노이즈→데이터 직선 경로). 더 단순·빠름. π₀/SmolVLA의 action head 원리.",
+  "RLinf": "VLA+RL 통합 프레임워크. hybrid GPU allocation(비대칭 하드웨어에 맞음). OpenVLA-OFT/π₀ native 지원.",
+};
+
+// 카드 렌더
+function aHref(a){ if(!a) return null; return a.includes("/")? ("https://"+a.replace(/^https?:\/\//,"")) : ("https://arxiv.org/abs/"+a); }
+function fix(f){ if(/^https?:/.test(f))return f; if(f.startsWith("docs/")||f.startsWith("related_work/"))return f; return "related_work/"+f; }
+function tagHtml(tags){ return (tags||[]).map(t=>{
+  const cls = (/\d{4}|ICLR|ICML|NeurIPS|CVPR|RSS/.test(t)?"venue":"");
+  return `<span class="tag ${cls}">${t}</span>`; }).join(""); }
+function linkHtml(d){ const out=[];
+  (d.l||[]).forEach(x=> out.push(`<a class="lk ${x.k}" href="${fix(x.f)}" onclick="event.stopPropagation()">${x.k==='guide'?'🌐':x.k==='ppt'?'📊':'📄'} ${x.n}</a>`));
+  const ah=aHref(d.a); if(ah) out.push(`<a class="lk ext" href="${ah}" target="_blank" onclick="event.stopPropagation()">↗ arxiv</a>`);
+  return out; }
+function card(d){
+  const links = linkHtml(d);
+  const hasDetail = !!DETAILS[d.t];
+  return `<div class="item ${hasDetail?'clickable':''}" data-title="${d.t.replace(/"/g,'&quot;')}" data-txt="${(d.t+' '+d.s+' '+(d.tag||[]).join(' ')).toLowerCase()}" data-cat="${d.c}">
+    <h3>${d.t} ${hasDetail?'<span class="more">상세 ▾</span>':''}</h3><div class="sum">${d.s}</div>
+    <div class="tags">${tagHtml(d.tag)}</div>
+    ${links.length?`<div class="links">${links.join("")}</div>`:""}</div>`;
+}
+// 모달
+function openM(title){
+  const d=DATA.find(x=>x.t===title); if(!d) return;
+  const det=DETAILS[d.t]||d.s;
+  const links=linkHtml(d);
+  document.getElementById('mbody').innerHTML=
+    `<div class="mtag">${CATS[d.c]||d.c}</div><h2>${d.t}</h2>`+
+    `<div class="tags" style="margin:8px 0">${tagHtml(d.tag)}</div>`+
+    `<p class="mdet">${det}</p>`+
+    (links.length?`<div class="links" style="margin-top:14px">${links.join("")}</div>`:"");
+  document.getElementById('modal').style.display='flex';
+}
+function closeM(){ document.getElementById('modal').style.display='none'; }
+
+const main=document.getElementById('main');
+function render(){
+  let html="";
+  for(const ck of Object.keys(CATS)){
+    const items=DATA.filter(d=>d.c===ck);
+    if(!items.length) continue;
+    html+=`<section class="catsec" data-cat="${ck}"><div class="cathead"><h2>${CATS[ck]}</h2><span class="cnt">${items.length}</span></div>${CATDESC[ck]?`<p class="catdesc">${CATDESC[ck]}</p>`:''}<div class="grid">${items.map(card).join("")}</div></section>`;
+  }
+  main.innerHTML=html;
+  document.getElementById('hstat').textContent=`${DATA.length} papers · ${DATA.filter(d=>d.l&&d.l.length).length} with local 자료 · 최신 2026-06-20`;
+}
+render();
+
+// 카드 클릭 → 모달
+main.addEventListener('click',e=>{ const it=e.target.closest('.item'); if(it&&it.dataset.title) openM(it.dataset.title); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeM(); });
+
+// 필터 버튼
+const fwrap=document.getElementById('filters');
+let cur="all";
+const btns=[["all","전체"]].concat(Object.keys(CATS).map(k=>[k,CATS[k].replace(/^[0-9️⃣🔟🧰⭐\s]+/,"")]));
+btns.forEach(([k,label])=>{
+  const b=document.createElement('button'); b.className="fbtn"+(k==="all"?" active":""); b.textContent=label; b.dataset.k=k;
+  b.onclick=()=>{cur=k; document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); apply();};
+  fwrap.appendChild(b);
+});
+const localBtn=document.createElement('button'); localBtn.className="fbtn haslocal"; localBtn.textContent="📂 자료 있는 것만"; let onlyLocal=false;
+localBtn.onclick=()=>{onlyLocal=!onlyLocal; localBtn.classList.toggle('active',onlyLocal); apply();};
+fwrap.appendChild(localBtn);
+
+const search=document.getElementById('search');
+search.addEventListener('input',apply);
+function apply(){
+  const q=search.value.toLowerCase().trim();
+  document.querySelectorAll('.catsec').forEach(sec=>{
+    let vis=0;
+    sec.querySelectorAll('.item').forEach(it=>{
+      const okCat = cur==="all"||it.dataset.cat===cur;
+      const okQ = !q||it.dataset.txt.includes(q);
+      const okL = !onlyLocal||it.querySelector('.lk.guide,.lk.ppt,.lk.pdf');
+      const show = okCat&&okQ&&okL;
+      it.style.display=show?"":"none"; if(show)vis++;
+    });
+    sec.style.display=vis?"":"none";
+  });
+  const anyVis=[...document.querySelectorAll('.item')].some(i=>i.style.display!=="none");
+  let n=document.querySelector('.none'); if(!n){n=document.createElement('div');n.className="none";n.textContent="검색 결과 없음";main.appendChild(n);}
+  n.style.display=anyVis?"none":"";
+}
+</script>
+</body>
+</html>

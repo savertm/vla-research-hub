@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLA 기초 + AR 트랙 종합 가이드</title>
+<style>
+  :root {
+    --bg: #fafafa; --bg-card: #ffffff; --bg-elev: #f4f4f6;
+    --fg: #1a1a1a; --fg-muted: #555; --fg-faint: #888;
+    --accent: #2563eb; --accent-light: #dbeafe;
+    --green: #059669; --green-light: #d1fae5;
+    --yellow: #d97706; --yellow-light: #fef3c7;
+    --red: #dc2626; --red-light: #fee2e2;
+    --purple: #7c3aed; --purple-light: #ede9fe;
+    --orange: #ea580c; --orange-light: #ffedd5;
+    --cyan: #0891b2; --cyan-light: #cffafe;
+    --border: #e5e7eb;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0d10; --bg-card: #16171b; --bg-elev: #1f2025;
+      --fg: #ececef; --fg-muted: #a8a8b0; --fg-faint: #70707a;
+      --accent: #60a5fa; --accent-light: #1e3a8a;
+      --green: #34d399; --green-light: #064e3b;
+      --yellow: #fbbf24; --yellow-light: #78350f;
+      --red: #f87171; --red-light: #7f1d1d;
+      --purple: #a78bfa; --purple-light: #4c1d95;
+      --orange: #fb923c; --orange-light: #7c2d12;
+      --cyan: #22d3ee; --cyan-light: #164e63;
+      --border: #2a2b32;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.2);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--fg); line-height: 1.7; font-size: 15px; }
+  header { background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+           color: white; padding: 52px 24px 40px; text-align: center; }
+  header h1 { margin: 0 0 10px; font-size: 2.3em; font-weight: 700; letter-spacing: -0.02em; }
+  header p { margin: 0; opacity: 0.92; font-size: 1.05em; }
+  header .sub { opacity: 0.78; font-size: 0.92em; margin-top: 6px; }
+  nav.toc { position: sticky; top: 0; background: var(--bg-card); border-bottom: 1px solid var(--border);
+            padding: 12px 24px; z-index: 10; display: flex; gap: 14px; justify-content: center;
+            flex-wrap: wrap; backdrop-filter: blur(10px); box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+  nav.toc a { color: var(--fg-muted); text-decoration: none; font-size: 0.88em; font-weight: 500;
+              padding: 4px 8px; border-radius: 6px; transition: all 0.15s; }
+  nav.toc a:hover { color: var(--accent); background: var(--bg-elev); }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 80px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+          padding: 32px 28px; margin-bottom: 32px; box-shadow: var(--shadow); scroll-margin-top: 80px; }
+  .card-header { border-bottom: 2px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
+  .card-tag { display: inline-block; font-size: 0.78em; font-weight: 600; padding: 3px 10px;
+              border-radius: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+  .card-tag.intro { background: var(--cyan-light); color: var(--cyan); }
+  .card-tag.section { background: var(--accent-light); color: var(--accent); }
+  .card-tag.oft { background: var(--orange-light); color: var(--orange); }
+  .card h2 { margin: 0 0 6px; font-size: 1.6em; letter-spacing: -0.015em; }
+  h3 { font-size: 1.15em; margin: 26px 0 10px; color: var(--fg); }
+  h4 { font-size: 1em; margin: 18px 0 8px; color: var(--fg-muted); font-weight: 600; }
+  p { margin: 8px 0 12px; }
+  ul, ol { padding-left: 22px; margin: 10px 0; }
+  li { margin: 4px 0; }
+  code { background: var(--bg-elev); padding: 1px 6px; border-radius: 4px;
+         font-size: 0.88em; font-family: "SF Mono", Menlo, Consolas, monospace; color: var(--purple); }
+  pre { background: var(--bg-elev); padding: 14px 16px; border-radius: 8px;
+        overflow-x: auto; font-size: 0.85em; line-height: 1.55; }
+  pre code { background: transparent; padding: 0; color: var(--fg); }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92em; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg-elev); font-weight: 600; color: var(--fg-muted);
+       font-size: 0.86em; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.num { font-variant-numeric: tabular-nums; font-weight: 500; }
+  blockquote { border-left: 3px solid var(--accent); background: var(--bg-elev);
+               padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0;
+               color: var(--fg-muted); font-style: italic; font-size: 0.95em; }
+  .why-box { background: var(--cyan-light); border-left: 4px solid var(--cyan);
+             border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 14px 0; }
+  .why-box h4 { margin: 0 0 6px; color: var(--cyan); font-size: 0.92em;
+                text-transform: uppercase; letter-spacing: 0.05em; }
+  .highlight-box { background: linear-gradient(135deg, var(--accent-light) 0%, var(--purple-light) 100%);
+                   border-radius: 10px; padding: 18px 20px; margin: 16px 0; }
+  .highlight-box h4 { margin: 0 0 8px; color: var(--accent); }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                gap: 12px; margin: 16px 0; }
+  .stat { background: var(--bg-elev); padding: 16px 14px; border-radius: 10px;
+          text-align: center; border: 1px solid var(--border); }
+  .stat .num { font-size: 1.6em; font-weight: 700; color: var(--accent); line-height: 1; }
+  .stat .label { color: var(--fg-faint); font-size: 0.82em; margin-top: 6px; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  @media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-card { background: var(--bg-elev); border-radius: 10px; padding: 14px 16px;
+                  border: 1px solid var(--border); }
+  .compare-card.before { border-left: 3px solid var(--red); }
+  .compare-card.after { border-left: 3px solid var(--green); }
+  .compare-card h5 { margin: 0 0 8px; font-size: 0.88em; color: var(--fg-muted);
+                     text-transform: uppercase; letter-spacing: 0.05em; }
+  details.glossary-cat { background: var(--bg-elev); border-radius: 10px;
+                         margin: 12px 0; border: 1px solid var(--border); }
+  details.glossary-cat summary { padding: 14px 18px; cursor: pointer; font-weight: 600;
+                                  list-style: none; user-select: none; }
+  details.glossary-cat summary::-webkit-details-marker { display: none; }
+  details.glossary-cat[open] summary { border-bottom: 1px solid var(--border); }
+  .glossary-list { padding: 16px 20px; }
+  .glossary-item { padding: 8px 0; border-bottom: 1px dashed var(--border); }
+  .glossary-item:last-child { border-bottom: none; }
+  .term { color: var(--accent); font-weight: 600; margin-right: 8px; }
+  .term-def { color: var(--fg-muted); font-size: 0.93em; margin-top: 3px; line-height: 1.6; }
+  footer { text-align: center; color: var(--fg-faint); font-size: 0.85em;
+           padding: 20px; border-top: 1px solid var(--border); }
+  .pipe { background: var(--bg-elev); border-radius: 10px; padding: 16px;
+          margin: 14px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+          font-size: 0.85em; line-height: 1.7; overflow-x: auto; white-space: pre;
+          color: var(--fg); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>VLA 기초 + AR 트랙 종합 가이드</h1>
+  <p>OpenVLA · OpenVLA-OFT · 벤치마크 · SimpleVLA-RL — 한 페이지로</p>
+  <p class="sub">이 문서만 봐도 VLA 기본 + autoregressive 파이프라인 + 평가 흐름을 안다</p>
+</header>
+
+<nav class="toc">
+  <a href="#intro">Intro</a>
+  <a href="#glossary">용어</a>
+  <a href="#sec01">①왜?</a>
+  <a href="#sec02">②VLA란</a>
+  <a href="#sec03">③아키텍처</a>
+  <a href="#sec04">④Tokenization</a>
+  <a href="#sec05">⑤학습</a>
+  <a href="#sec06">⑥Inference·결과</a>
+  <a href="#sec07">⑦한계</a>
+  <a href="#sec08">⑧OFT 개선</a>
+  <a href="#sec09">⑨벤치마크</a>
+  <a href="#sec10">⑩정리</a>
+</nav>
+
+<main>
+
+<!-- INTRO -->
+<section class="card" id="intro">
+  <div class="card-header">
+    <span class="card-tag intro">TL;DR</span>
+    <h2>이 가이드를 한 번에 알게 되는 것</h2>
+  </div>
+  <ul>
+    <li><strong>VLA(Vision-Language-Action)</strong> 모델이 무엇이고 왜 등장했나</li>
+    <li><strong>OpenVLA</strong> (7B, 분야의 표준)의 아키텍처 + action tokenization + 학습/inference</li>
+    <li>OpenVLA의 4가지 한계 + <strong>OpenVLA-OFT</strong>가 그것을 어떻게 해결 (26× faster)</li>
+    <li>평가 표준 — LIBERO / CALVIN / ManiSkill3 / LIBERO-PRO / SimplerEnv</li>
+    <li>vanilla OpenVLA → OpenVLA-OFT → <strong>SimpleVLA-RL</strong>로 이어지는 AR 트랙 전체 흐름</li>
+  </ul>
+  <p style="color: var(--fg-muted); font-size: 0.9em; margin-top: 16px;">
+    → 이 문서 후엔 SmolVLA / FPO / Flow Matching 같은 다른 자료가 곧장 이해됩니다.
+  </p>
+</section>
+
+<!-- GLOSSARY -->
+<section class="card" id="glossary">
+  <div class="card-header">
+    <span class="card-tag intro">📚 사전 지식</span>
+    <h2>처음 보는 사람을 위한 용어 8개</h2>
+  </div>
+  <details class="glossary-cat" open>
+    <summary>펼쳐서 보기</summary>
+    <div class="glossary-list">
+      <div class="glossary-item"><span class="term">VLA</span>
+        <div class="term-def">Vision-Language-Action 모델. 이미지 + 자연어 명령 → 로봇 action을 직접 출력하는 단일 신경망.</div></div>
+      <div class="glossary-item"><span class="term">DoF (자유도)</span>
+        <div class="term-def">로봇 팔이 독립적으로 움직일 수 있는 방향 수. 7-DoF = 3 position (Δx/y/z) + 3 rotation (Δroll/pitch/yaw) + 1 gripper.</div></div>
+      <div class="glossary-item"><span class="term">End-effector</span>
+        <div class="term-def">로봇 팔의 "손 끝" 부분. 보통 gripper나 흡착판. Robot control = end-effector를 어디로 어떻게 움직일지.</div></div>
+      <div class="glossary-item"><span class="term">Δ (delta)</span>
+        <div class="term-def">변화량. Δx = 직전 timestep 대비 x축 위치 변화. 예: Δx = +0.024 → "앞으로 2.4cm 이동".</div></div>
+      <div class="glossary-item"><span class="term">Embodiment</span>
+        <div class="term-def">로봇 종류. WidowX (작은 6-DoF), Franka (산업용 7-DoF), Google Robot 등. embodiment마다 action 형식 다름.</div></div>
+      <div class="glossary-item"><span class="term">Demonstration (demo)</span>
+        <div class="term-def">사람이 텔레오퍼레이션으로 로봇을 조작해 task 완수한 trajectory. VLA 학습의 정답 데이터.</div></div>
+      <div class="glossary-item"><span class="term">Autoregressive (AR)</span>
+        <div class="term-def">Token을 1, 2, 3, ... 순차로 생성. LLM의 기본 동작 방식. OpenVLA가 action도 이렇게 만듦.</div></div>
+      <div class="glossary-item"><span class="term">Action chunking</span>
+        <div class="term-def">한 inference로 미래 N timestep의 action을 통째로 출력. OpenVLA-OFT는 n=8, SmolVLA는 n=50.</div></div>
+    </div>
+  </details>
+</section>
+
+<!-- SECTION 01 -->
+<section class="card" id="sec01">
+  <div class="card-header">
+    <span class="card-tag section">§01</span>
+    <h2>VLA가 왜 등장했나</h2>
+  </div>
+  <div class="compare-grid">
+    <div class="compare-card before">
+      <h5>전통 접근 (분리 모듈)</h5>
+      <ul>
+        <li>Perception: CNN 객체 인식</li>
+        <li>Planning: symbolic AI</li>
+        <li>Control: PID/MPC</li>
+        <li>각 모듈 따로 만들고 손으로 연결</li>
+        <li>새 task마다 다시 짜야 함</li>
+      </ul>
+    </div>
+    <div class="compare-card after">
+      <h5>VLA 접근 (통합)</h5>
+      <ul>
+        <li>이미지 + 명령 → action 한 번에</li>
+        <li>Perception + Reasoning + Control = 단일 신경망</li>
+        <li>Task를 자연어로만 바꿔서 새 task 즉시</li>
+        <li>LLM "foundation model" 패러다임을 로봇으로</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>VLA 분야의 짧은 역사</h3>
+  <ul>
+    <li><strong>2022 — RT-1</strong> (Google): 첫 large-scale VLA. 35M. 비공개</li>
+    <li><strong>2023 — RT-2</strong> (Google): PaLM-E + internet co-training. 55B. 비공개</li>
+    <li><strong>2024 — OpenVLA</strong> (Stanford): ★ 첫 7B open-source. Llama-2 + SigLIP + DINOv2</li>
+    <li><strong>2025 — OpenVLA-OFT, SmolVLA, ...</strong>: OpenVLA 한계를 푸는 후속</li>
+  </ul>
+</section>
+
+<!-- SECTION 02 -->
+<section class="card" id="sec02">
+  <div class="card-header">
+    <span class="card-tag section">§02</span>
+    <h2>VLA란 정확히 무엇인가 — 입출력</h2>
+  </div>
+
+  <h3>입력 — 이미지 + 자연어</h3>
+  <ul>
+    <li><strong>이미지</strong>: 카메라 RGB 224×224×3 (OpenVLA는 single image)</li>
+    <li><strong>자연어 명령</strong>: 예 — "빨간 컵을 집어서 오른쪽으로 옮겨줘"</li>
+  </ul>
+
+  <h3>출력 — 7-DoF action</h3>
+  <div class="pipe">[ Δx=+0.024, Δy=-0.013, Δz=+0.041, Δroll=+0.001, Δpitch=-0.005, Δyaw=+0.012, gripper=0 ]
+  ↑ position 변화 (3)         ↑ rotation 변화 (3)             ↑ 집게 (0=open, 1=close)</div>
+  <p>이 7개 숫자가 매 timestep마다 나옴. 로봇 controller가 받아 실행 → 5~10초 동안 50~100 step → task 완수.</p>
+  <div class="highlight-box">
+    <h4>★ 핵심</h4>
+    <p>VLA = (이미지 + 자연어) → 7-DoF sequence 변환기. LLM의 입력에 이미지를 더한 형태.</p>
+  </div>
+</section>
+
+<!-- SECTION 03 -->
+<section class="card" id="sec03">
+  <div class="card-header">
+    <span class="card-tag section">§03</span>
+    <h2>OpenVLA 아키텍처</h2>
+  </div>
+  <div class="pipe">[이미지 224×224]  ──┐
+                    ├──→ [Vision Encoders: SigLIP + DINOv2 fused] ──┐
+[instruction text] ──┘                                              ├──→ [Llama-2-7B] ──→ [Action tokens (256 bins × 7-DoF)] ──→ [Robot 7-DoF action]
+                                                                     │
+                                                                  patch + token embedding</div>
+
+  <h3>Vision Encoder — SigLIP + DINOv2 fused (왜 두 개?)</h3>
+  <ul>
+    <li><strong>SigLIP</strong>: image ↔ text alignment, semantic ("이건 컵이다") 강. spatial 약.</li>
+    <li><strong>DINOv2</strong>: spatial/geometric (위치, 경계, 거리) 강. language 없음.</li>
+    <li><strong>Fused</strong>: 두 encoder 출력을 channel-wise concat → LLM이 둘 다 사용.</li>
+  </ul>
+
+  <h3>LLM 백본 — Llama-2-7B</h3>
+  <ul>
+    <li>인터넷 텍스트로 학습된 일반 지식 보유 → "빨간 컵" 의미 이미 앎</li>
+    <li>로봇 데이터로 fine-tune만 하면 OK (처음부터 학습 X)</li>
+    <li>입력 = [image_tokens, instruction_tokens] → 출력 = action_tokens (autoregressive)</li>
+  </ul>
+</section>
+
+<!-- SECTION 04 -->
+<section class="card" id="sec04">
+  <div class="card-header">
+    <span class="card-tag section">§04</span>
+    <h2>Action Tokenization — 3단계로</h2>
+  </div>
+
+  <h3>(1/3) 실수를 정수 인덱스로</h3>
+  <ul>
+    <li>문제: action은 실수값, LLM은 정수 token id만</li>
+    <li>해법: 각 차원마다 [P1, P99] percentile 구해서 256 bin으로 등분</li>
+    <li>★ <strong>각 차원이 자기만의 binning</strong>:
+      <ul>
+        <li>Δx: ±0.10 m (256 bins)</li>
+        <li>Δy: ±0.10 m</li>
+        <li>Δz: ±0.15 m (수직 변동 ↑)</li>
+        <li>Δroll/pitch/yaw: 각자 다름</li>
+        <li>gripper: {0, 1} discrete</li>
+      </ul>
+    </li>
+    <li>결과: 7-DoF action → 정수 7개 = [159, 145, 178, 130, 122, 142, 0]</li>
+  </ul>
+
+  <h3>(2/3) Llama vocab에 끼워넣기</h3>
+  <div class="compare-grid">
+    <div class="compare-card before">
+      <h5>Naive (안 좋음)</h5>
+      <p>Llama vocab에 256 new token 추가 → embedding/projection 모양 변경 → pre-trained 지식 손실</p>
+    </div>
+    <div class="compare-card after">
+      <h5>OpenVLA 트릭 ★</h5>
+      <p>가장 안 쓰이는 256 token (id 31744~31999)을 덮어써서 action_bin으로 재활용 → vocab 그대로 → 지식 보존</p>
+    </div>
+  </div>
+
+  <h3>(3/3) 7-DoF 벡터 ↔ 토큰 매핑 (한 그림)</h3>
+  <div class="pipe">              pos 0    pos 1    pos 2    pos 3    pos 4    pos 5    pos 6
+              ─────    ─────    ─────    ─────    ─────    ─────    ─────
+차원:          Δx       Δy       Δz       Δroll    Δpitch   Δyaw     gripper
+실수값:        +0.024   -0.013   +0.041   +0.001   -0.005   +0.012   0
+  ↓
+Bin 번호:      159      145      178      130      122      142      0
+  ↓
+Llama token:   31903    31889    31922    31874    31866    31886    31744</div>
+  <div class="highlight-box">
+    <h4>★ 핵심</h4>
+    <p>모든 차원이 같은 256 token id 공유. 다만 <strong>"position이 차원을 결정"</strong> — 같은 token 31903도 pos 0이면 Δx=+0.024m, pos 2면 Δz=+0.018m으로 detokenize.</p>
+  </div>
+</section>
+
+<!-- SECTION 05 -->
+<section class="card" id="sec05">
+  <div class="card-header">
+    <span class="card-tag section">§05</span>
+    <h2>학습 — 무엇으로, 얼마나</h2>
+  </div>
+
+  <h3>데이터 — Open-X-Embodiment</h3>
+  <ul>
+    <li><strong>970,000개</strong> robot trajectory (episodes)</li>
+    <li>다양한 robot (WidowX, Franka, UR5, Google Robot, ...)</li>
+    <li>다양한 task (pick-place, push, open/close, stack, ...)</li>
+    <li>27 epoch 학습 (LLM은 보통 1~2 epoch — robot data 부족 보충)</li>
+  </ul>
+
+  <h3>학습 비용</h3>
+  <div class="stats-grid">
+    <div class="stat"><div class="num">64</div><div class="label">A100 80GB GPU</div></div>
+    <div class="stat"><div class="num">14 days</div><div class="label">wall-clock</div></div>
+    <div class="stat"><div class="num">21,500</div><div class="label">A100-hours</div></div>
+    <div class="stat"><div class="num">2,048</div><div class="label">global batch size</div></div>
+  </div>
+  <p style="color: var(--fg-muted); font-size: 0.9em;">→ 학계 lab은 사실상 재현 불가. LoRA fine-tune (1 A100, 10~15h)로 활용.</p>
+</section>
+
+<!-- SECTION 06 -->
+<section class="card" id="sec06">
+  <div class="card-header">
+    <span class="card-tag section">§06</span>
+    <h2>Inference & 결과</h2>
+  </div>
+
+  <h3>Inference — Autoregressive token 1개씩</h3>
+  <div class="pipe">입력: [image, instruction, &lt;bos&gt;] → LLM
+  Forward #1: → bin 159  (pos 0 = Δx)
+  Forward #2: → bin 145  (pos 1 = Δy)
+  ...
+  Forward #7: → bin 0    (pos 6 = gripper)
+→ 7 forward = 1 timestep action 완성
+→ ~6Hz 제어 (ALOHA 50Hz 못 따라잡음)</div>
+
+  <h3>주 결과 — BridgeData V2 (WidowX, 170 rollouts)</h3>
+  <table>
+    <thead><tr><th>모델</th><th>파라미터</th><th>성공률</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr style="background:var(--accent-light);"><td><strong>★ OpenVLA</strong></td><td class="num">7B</td><td class="num"><strong>76.1%</strong></td><td>open</td></tr>
+      <tr><td>RT-2-X</td><td class="num">55B</td><td class="num">59.6%</td><td>closed</td></tr>
+      <tr><td>Octo</td><td class="num">~100M</td><td class="num">46.4%</td><td>open</td></tr>
+      <tr><td>RT-1-X</td><td class="num">~35M</td><td class="num">37.8%</td><td>open</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Generalization 4축</h3>
+  <ul>
+    <li><strong style="color:var(--green);">Visual</strong> (배경/조명): OpenVLA 비등/우세</li>
+    <li><strong style="color:var(--green);">Motion</strong> (새 위치): OpenVLA 우세</li>
+    <li><strong style="color:var(--green);">Physical</strong> (크기/모양): 비등</li>
+    <li><strong style="color:var(--red);">Semantic</strong> (unseen instruction): RT-2-X 우세 — internet 지식 부족 약점</li>
+  </ul>
+
+  <h3>학계 lab의 핵심 — LoRA + Quantization</h3>
+  <table>
+    <thead><tr><th>방법</th><th>VRAM</th><th>성공률</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>Full FT</td><td>163.3 GB</td><td>69.7%</td><td>8× A100 5~15h</td></tr>
+      <tr><td><strong>LoRA (rank 32)</strong></td><td>59.7 GB</td><td><strong>68.2%</strong></td><td>1× A100 10~15h ★</td></tr>
+      <tr><td>bf16</td><td>16.8 GB</td><td>71.3%</td><td>inference</td></tr>
+      <tr><td><strong>int4 (NF4)</strong></td><td><strong>7.0 GB</strong></td><td><strong>71.9%</strong></td><td>★ 3090에 들어감</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- SECTION 07 -->
+<section class="card" id="sec07">
+  <div class="card-header">
+    <span class="card-tag section">§07</span>
+    <h2>OpenVLA의 4가지 한계 (OFT motivation)</h2>
+  </div>
+  <table>
+    <thead><tr><th>한계</th><th>원인</th><th>결과</th><th>OFT 해결책</th></tr></thead>
+    <tbody>
+      <tr><td>속도 (6 Hz)</td><td>AR 7 token 순차, n=1</td><td>ALOHA 50Hz 불가</td><td>① Parallel decoding</td></tr>
+      <tr><td>정확도 (jittery)</td><td>256 bin + cross-entropy</td><td>Dexterous task 흔들림</td><td>② Continuous + L1</td></tr>
+      <tr><td>Chunk 없음 (n=1)</td><td>매 timestep 매번 inference</td><td>Temporal consistency ↓</td><td>③ Action chunking</td></tr>
+      <tr><td>Language grounding 약함</td><td>Vision feature가 압도</td><td>지시 무시 가능</td><td>④ FiLM</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- SECTION 08 -->
+<section class="card" id="sec08">
+  <div class="card-header">
+    <span class="card-tag oft">§08</span>
+    <h2>OpenVLA-OFT — 4가지 개선</h2>
+    <p style="color: var(--fg-muted); margin: 6px 0 0;">Stanford, Feb 2025. 4 changes로 26× faster + LIBERO 97.1%</p>
+  </div>
+
+  <h3>① Parallel Decoding</h3>
+  <ul>
+    <li>Vanilla: 7 token 순차 (chunk n=8이면 56 forward!)</li>
+    <li>OFT: bidirectional attention → 1 forward에 N×7 token 동시 예측</li>
+    <li><strong>결과: 26× faster, latency 3× ↓</strong></li>
+  </ul>
+
+  <h3>② Action Chunking</h3>
+  <ul>
+    <li>Vanilla: n=1 (매 timestep 매번)</li>
+    <li>OFT: LIBERO n=8, ALOHA n=25</li>
+    <li>Inference 빈도 1/n로 ↓. Trajectory 부드러움 ↑. Closed-loop re-plan.</li>
+  </ul>
+
+  <h3>③ Continuous + L1 Regression</h3>
+  <ul>
+    <li>Vanilla: 256 bin + cross-entropy → bin quantization 오차 + demo noise 추종</li>
+    <li>OFT: continuous + L1 (absolute error) → outlier robust, demo noise 자연 흡수</li>
+  </ul>
+
+  <h3>④ FiLM Language Conditioning (OFT+)</h3>
+  <ul>
+    <li>Language embedding으로 γ, β 계산 → visual feature를 γ·feat + β로 변조</li>
+    <li>강한 conditioning → language grounding 향상</li>
+  </ul>
+
+  <h3>결과</h3>
+  <table>
+    <thead><tr><th>지표</th><th>Vanilla OpenVLA</th><th>OpenVLA-OFT (+)</th></tr></thead>
+    <tbody>
+      <tr><td>Action gen 속도</td><td>~6Hz</td><td><strong>26× faster ★</strong></td></tr>
+      <tr><td>LIBERO 4 suite 평균</td><td>~75%</td><td><strong>97.1% ★</strong></td></tr>
+      <tr><td>Chunk size</td><td>n=1</td><td>n=8 (LIBERO), n=25 (ALOHA)</td></tr>
+      <tr><td>Action 표현</td><td>256 bins</td><td>Continuous + L1</td></tr>
+      <tr><td>Language</td><td>weak</td><td>FiLM 강 ★</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- SECTION 09 -->
+<section class="card" id="sec09">
+  <div class="card-header">
+    <span class="card-tag section">§09</span>
+    <h2>벤치마크 — 어디서 평가하나</h2>
+  </div>
+
+  <h3>4분면 (Sim/Real × Train/Eval)</h3>
+  <div class="compare-grid">
+    <div class="compare-card after">
+      <h5>Sim 학습</h5>
+      <p>LIBERO (CPU, 표준) · CALVIN (long-horizon) · <strong>ManiSkill3 (GPU 30k FPS)</strong></p>
+    </div>
+    <div class="compare-card before">
+      <h5>Sim 평가 (saturated)</h5>
+      <p>LIBERO 성공률 — 이것만으론 부족, Reuss 비판: "basically solved"</p>
+    </div>
+    <div class="compare-card after" style="border-left-color:var(--yellow);">
+      <h5>Real 학습 (드물게 학계)</h5>
+      <p>Open-X (970k) · BridgeV2 · DROID — pretraining source</p>
+    </div>
+    <div class="compare-card after" style="border-left-color:var(--purple);">
+      <h5>★ Robust / Real eval</h5>
+      <p>LIBERO-PRO (perturbation 5종) · SimplerEnv (real2sim)</p>
+    </div>
+  </div>
+
+  <h3>LIBERO — 4 suite 상세</h3>
+  <table>
+    <thead><tr><th>Suite</th><th>측정하는 일반화</th></tr></thead>
+    <tbody>
+      <tr><td>Spatial</td><td>같은 객체, 다른 위치 → 위치 일반화</td></tr>
+      <tr><td>Object</td><td>같은 동작, 다른 객체 → 객체 인식</td></tr>
+      <tr><td>Goal</td><td>같은 환경, 다른 instruction → 언어 이해</td></tr>
+      <tr><td><strong>Long ★</strong></td><td>long-horizon 시퀀스 → planning (가장 어려움)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Reuss SOTA 기준선</h3>
+  <table>
+    <thead><tr><th>벤치마크</th><th>SOTA 기준</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>LIBERO Spatial/Object/Goal</td><td><strong>&gt; 95%</strong></td><td>saturated</td></tr>
+      <tr><td>LIBERO Long</td><td>90~95%</td><td>더 어려움</td></tr>
+      <tr><td>CALVIN ABC (일반화)</td><td><strong>&gt; 4점</strong></td><td>★ 가장 의미 있음</td></tr>
+      <tr><td>CALVIN ABCD</td><td>&gt; 4.5점</td><td>saturated</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- SECTION 10 -->
+<section class="card" id="sec10">
+  <div class="card-header">
+    <span class="card-tag oft">§10</span>
+    <h2>AR 트랙 전체 흐름 + SimpleVLA-RL</h2>
+  </div>
+
+  <h3>발전사 한 그림</h3>
+  <ul>
+    <li><strong>[2024] Vanilla OpenVLA (7B)</strong>: 첫 open VLA. AR token-by-token, chunk n=1, 6Hz. BridgeData V2 76.1%</li>
+    <li><strong>[2025] OpenVLA-OFT (7B)</strong>: parallel decoding + chunk n=8 + L1 + FiLM. 26× faster, LIBERO 97.1%</li>
+    <li><strong>[2026] SimpleVLA-RL (ICLR)</strong>: OFT + 변형 GRPO → LIBERO <strong>99.1%</strong>, 1-shot SFT 17.3 → 91.7%</li>
+  </ul>
+
+  <h3>SimpleVLA-RL 한 페이지 — AR 트랙 RL 표준 recipe</h3>
+  <p>OpenVLA-OFT 위에 "단 3가지 변경"으로 LIBERO 99.1% 달성한 ICLR 2026 논문:</p>
+  <table>
+    <thead><tr><th>변경</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td><strong>① KL 제거</strong></td><td>reference model 없음 → 탐색 공간 확장 (Pushcut 같은 새 행동 발견)</td></tr>
+      <tr><td><strong>② 비대칭 clipping</strong></td><td>r ∈ [1−0.2, 1+0.28] (upper 풀어줌) → low-prob action 빠르게 prob 상승</td></tr>
+      <tr><td><strong>③ Binary reward</strong></td><td>성공 1 / 실패 0만 → procedural 제약 회피</td></tr>
+    </tbody>
+  </table>
+
+  <h3>주요 결과 (OpenVLA-OFT 기반)</h3>
+  <div class="stats-grid">
+    <div class="stat"><div class="num">99.1%</div><div class="label">LIBERO 평균</div></div>
+    <div class="stat"><div class="num">+74.4</div><div class="label">1-shot Long (17.3→91.7)</div></div>
+    <div class="stat"><div class="num">+30.6</div><div class="label">RoboTwin 1.0</div></div>
+    <div class="stat"><div class="num">+21.0</div><div class="label">Real sim2real</div></div>
+  </div>
+
+  <h3>한계</h3>
+  <blockquote>
+    SFT baseline 0%면 RL 실패. 최소 ~7% 이상 cold-start 필요.
+  </blockquote>
+
+  <div class="highlight-box">
+    <h4>한 줄 takeaway</h4>
+    <p>Vanilla OpenVLA → OpenVLA-OFT → SimpleVLA-RL = AR 트랙의 표준 progression. 이 문서 다 봤으면 다음은:
+    <strong>flow_matching.pptx</strong> (FM paradigm + FPO),
+    <strong>smolvla.pptx</strong> (FM small VLA),
+    <strong>simplevla_rl.pptx</strong> (RL 디테일) 곧장 읽힘.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>VLA 기초 + AR 트랙 종합 가이드 — 환경 가정: Linux + RTX PRO 6000 96GB + RTX 3090 ×8</p>
+</footer>
+
+</body>
+</html>

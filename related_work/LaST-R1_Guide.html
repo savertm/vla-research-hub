@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaST-R1 가이드 — Latent Reasoning + RL</title>
+<style>
+  :root {
+    --bg: #fafafa; --bg-card: #ffffff; --bg-elev: #f4f4f6;
+    --fg: #1a1a1a; --fg-muted: #555; --fg-faint: #888;
+    --accent: #2563eb; --accent-light: #dbeafe;
+    --green: #059669; --green-light: #d1fae5;
+    --red: #dc2626; --red-light: #fee2e2;
+    --purple: #7c3aed; --purple-light: #ede9fe;
+    --orange: #ea580c; --orange-light: #ffedd5;
+    --cyan: #0891b2; --cyan-light: #cffafe;
+    --pink: #db2777; --pink-light: #fce7f3;
+    --border: #e5e7eb;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0d10; --bg-card: #16171b; --bg-elev: #1f2025;
+      --fg: #ececef; --fg-muted: #a8a8b0; --fg-faint: #70707a;
+      --accent: #60a5fa; --accent-light: #1e3a8a;
+      --green: #34d399; --green-light: #064e3b;
+      --red: #f87171; --red-light: #7f1d1d;
+      --purple: #a78bfa; --purple-light: #4c1d95;
+      --orange: #fb923c; --orange-light: #7c2d12;
+      --cyan: #22d3ee; --cyan-light: #164e63;
+      --pink: #f472b6; --pink-light: #831843;
+      --border: #2a2b32;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.2);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--fg); line-height: 1.75; font-size: 15px; }
+  header { background: linear-gradient(135deg, var(--purple) 0%, var(--pink) 100%);
+           color: white; padding: 48px 24px 36px; text-align: center; }
+  header h1 { margin: 0 0 10px; font-size: 2.2em; font-weight: 700; letter-spacing: -0.02em; }
+  header .badges { margin: 10px 0 4px; }
+  header .badge { display: inline-block; padding: 3px 10px; border-radius: 14px;
+                  background: rgba(255,255,255,0.18); font-size: 0.8em; margin: 0 3px; }
+  header p { margin: 4px 0 0; opacity: 0.92; font-size: 0.98em; }
+  header .sub { opacity: 0.78; font-size: 0.84em; margin-top: 6px; }
+  nav.toc { position: sticky; top: 0; background: var(--bg-card); border-bottom: 1px solid var(--border);
+            padding: 10px 24px; z-index: 10; display: flex; gap: 14px; justify-content: center;
+            flex-wrap: wrap; backdrop-filter: blur(10px); }
+  nav.toc a { color: var(--fg-muted); text-decoration: none; font-size: 0.85em; font-weight: 500;
+              padding: 4px 8px; border-radius: 6px; }
+  nav.toc a:hover { color: var(--purple); background: var(--bg-elev); }
+  main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+          padding: 28px 26px; margin-bottom: 22px; box-shadow: var(--shadow); scroll-margin-top: 70px; }
+  .card-header { border-bottom: 2px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+  .card-tag { display: inline-block; font-size: 0.74em; font-weight: 600; padding: 2px 9px;
+              border-radius: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;
+              background: var(--purple-light); color: var(--purple); }
+  .card h2 { margin: 0 0 4px; font-size: 1.5em; letter-spacing: -0.015em; }
+  h3 { font-size: 1.1em; margin: 22px 0 8px; color: var(--fg); }
+  h4 { font-size: 0.96em; margin: 14px 0 6px; color: var(--fg-muted); font-weight: 600; }
+  p { margin: 6px 0 10px; }
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 3px 0; }
+  code { background: var(--bg-elev); padding: 1px 6px; border-radius: 4px;
+         font-size: 0.88em; font-family: "SF Mono", Menlo, Consolas, monospace; color: var(--purple); }
+  pre { background: var(--bg-elev); padding: 12px 14px; border-radius: 8px;
+        overflow-x: auto; font-size: 0.84em; line-height: 1.5; }
+  pre code { background: transparent; padding: 0; color: var(--fg); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg-elev); font-weight: 600; color: var(--fg-muted);
+       font-size: 0.84em; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.num { font-variant-numeric: tabular-nums; font-weight: 500; }
+  td.good { color: var(--green); font-weight: 600; }
+  td.bad { color: var(--red); font-weight: 600; }
+  .why-box { background: var(--cyan-light); border-left: 4px solid var(--cyan);
+             border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 12px 0; }
+  .why-box h4 { margin: 0 0 4px; color: var(--cyan); font-size: 0.9em;
+                text-transform: uppercase; letter-spacing: 0.05em; }
+  .warn-box { background: var(--red-light); border-left: 4px solid var(--red);
+              border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 12px 0; }
+  .warn-box h4 { margin: 0 0 4px; color: var(--red); font-size: 0.9em;
+                 text-transform: uppercase; letter-spacing: 0.05em; }
+  .highlight-box { background: linear-gradient(135deg, var(--purple-light) 0%, var(--pink-light) 100%);
+                   border-radius: 10px; padding: 16px 18px; margin: 14px 0; }
+  .highlight-box h4 { margin: 0 0 6px; color: var(--purple); }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+                gap: 10px; margin: 14px 0; }
+  .stat { background: var(--bg-elev); padding: 14px 12px; border-radius: 10px;
+          text-align: center; border: 1px solid var(--border); }
+  .stat .num { font-size: 1.5em; font-weight: 700; color: var(--purple); line-height: 1.1; }
+  .stat .label { color: var(--fg-faint); font-size: 0.8em; margin-top: 4px; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  @media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-card { background: var(--bg-elev); border-radius: 10px; padding: 12px 14px;
+                  border: 1px solid var(--border); }
+  .compare-card.before { border-left: 3px solid var(--red); }
+  .compare-card.after { border-left: 3px solid var(--green); }
+  .compare-card h5 { margin: 0 0 6px; font-size: 0.86em; color: var(--fg-muted);
+                     text-transform: uppercase; letter-spacing: 0.05em; }
+  details { background: var(--bg-elev); border-radius: 10px;
+            margin: 10px 0; border: 1px solid var(--border); }
+  details summary { padding: 12px 16px; cursor: pointer; font-weight: 600;
+                    list-style: none; user-select: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details[open] summary { border-bottom: 1px solid var(--border); }
+  details .body { padding: 12px 18px; }
+  footer { text-align: center; color: var(--fg-faint); font-size: 0.85em;
+           padding: 18px; border-top: 1px solid var(--border); }
+  .pipe { background: var(--bg-elev); border-radius: 10px; padding: 14px;
+          margin: 12px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+          font-size: 0.82em; line-height: 1.6; overflow-x: auto; white-space: pre;
+          color: var(--fg); }
+  .equation { background: var(--bg-elev); padding: 12px 14px; border-radius: 8px;
+              margin: 12px 0; font-family: "SF Mono", Menlo, Consolas, monospace;
+              font-size: 0.88em; text-align: center; overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LaST-R1 가이드</h1>
+  <p>Latent Reasoning + RL — VLA 가 토큰 없이 "생각"하는 법</p>
+  <div class="badges">
+    <span class="badge">arxiv 2604.28192</span>
+    <span class="badge">Qwen3-VL-4B + DINOv3</span>
+    <span class="badge">LIBERO 99.9%</span>
+  </div>
+  <p class="sub">CUHK + Peking U — 2026</p>
+</header>
+
+<nav class="toc">
+  <a href="#tldr">TL;DR</a>
+  <a href="#problem">§1 왜</a>
+  <a href="#idea">§2 핵심 아이디어</a>
+  <a href="#arch">§3 구조</a>
+  <a href="#lapo">§4 LAPO</a>
+  <a href="#result">§5 결과</a>
+  <a href="#discuss">§6 발표 포인트</a>
+</nav>
+
+<main>
+
+<!-- TL;DR -->
+<section id="tldr" class="card">
+  <span class="card-tag">TL;DR</span>
+  <h2>한 줄 요약</h2>
+
+  <div class="highlight-box">
+    <p style="margin: 0; font-size: 1.04em;">
+      <strong>VLA 가 행동 전에 머릿속으로 "곧 어떻게 될까" 짐작 (latent reasoning) → 그 짐작을 RL 로 다듬자.</strong>
+      Token CoT (글자) 대신 <strong>2560-d 벡터 시퀀스</strong> 로 추론, 환경 보상으로 latent 공간 자체를 강화학습.
+    </p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat"><div class="num">99.9%</div><div class="label">LIBERO 평균</div></div>
+    <div class="stat"><div class="num">+22.5%p</div><div class="label">Real-world (vs π0.5)</div></div>
+    <div class="stat"><div class="num">10×</div><div class="label">ECoT 보다 빠름</div></div>
+    <div class="stat"><div class="num">4B</div><div class="label">Qwen3-VL 크기</div></div>
+  </div>
+
+  <h3>3가지 핵심 ingredient</h3>
+  <ol>
+    <li><strong>Latent CoT</strong>: 토큰 대신 연속 벡터로 추론</li>
+    <li><strong>DINOv3 grounding</strong>: latent 의 target 으로 미래 frame 의 DINOv3 feature 사용 (implicit world model)</li>
+    <li><strong>LAPO (RL)</strong>: PPO 를 latent 까지 확장 → 환경 보상이 사고 공간을 reshape</li>
+  </ol>
+
+  <details>
+    <summary>핵심 용어 (펼치기)</summary>
+    <div class="body">
+      <ul>
+        <li><strong>Token CoT</strong>: ECoT 처럼 "Let me think..." 식 글자 추론</li>
+        <li><strong>Latent CoT</strong>: 글자 없이 연속 벡터 (2560-d × N) 시퀀스 추론</li>
+        <li><strong>DINOv3</strong>: Meta 의 self-supervised vision encoder. 풍부한 spatial/semantic feature</li>
+        <li><strong>LAPO</strong>: Latent Action Policy Optimization (이 논문의 RL 알고리즘)</li>
+        <li><strong>π0.5 / OpenVLA / ECoT</strong>: 비교 baseline (FM / AR / token CoT)</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- §1 Problem -->
+<section id="problem" class="card">
+  <span class="card-tag">§1 Why</span>
+  <h2>왜 — Token CoT 의 한계</h2>
+
+  <p>
+    ECoT 같은 token CoT 는 "Pick up cup → I see red cup → Move arm → ..." 식으로 <strong>글자로 추론</strong> 후 행동.
+    두 가지 문제.
+  </p>
+
+  <h3>① 너무 느림 (Latency)</h3>
+  <p>매 action step 마다 수십~수백 토큰 autoregressive 생성 → real-time 로봇 제어 불가능.</p>
+
+  <h3>② 물리 정보를 글자로 못 표현</h3>
+  <blockquote style="border-left: 3px solid var(--purple); background: var(--bg-elev);
+                     padding: 10px 14px; margin: 10px 0; color: var(--fg-muted); font-size: 0.93em;">
+    "this inherently restricts the model's ability to capture continuous, high-frequency physical dynamics."
+  </blockquote>
+  <ul>
+    <li>"컵의 정확한 회전각" → 글자로 "약간 기울어진"</li>
+    <li>마찰, 무게 분포, 변형 — 글자 표현 불가</li>
+    <li>Discrete token bottleneck</li>
+  </ul>
+
+  <h3>해결 방향</h3>
+  <div class="highlight-box">
+    <p style="margin: 0;">
+      <strong>"글자 말고 연속 벡터로 생각하고, RL 보상으로 그 사고를 다듬자."</strong>
+    </p>
+  </div>
+</section>
+
+<!-- §2 Core Idea -->
+<section id="idea" class="card">
+  <span class="card-tag">§2 Idea</span>
+  <h2>핵심 아이디어 — 미래를 짐작하고 행동</h2>
+
+  <h3>2.1 Latent CoT 가 뭔가?</h3>
+
+  <div class="compare-grid">
+    <div class="compare-card before">
+      <h5>Token CoT (ECoT)</h5>
+      <p style="margin: 0;">
+        "내가 컵을 봤고… 컵은 빨갛고… 거리 50cm… 손 뻗어서…" <br>
+        ← 단어로 생각 (느림, 표현력 부족)
+      </p>
+    </div>
+    <div class="compare-card after">
+      <h5>Latent CoT (LaST-R1)</h5>
+      <p style="margin: 0;">
+        z₁, z₂, ..., z_N (2560-d × N) ← 비언어적 표상으로 생각 (빠름, 표현력 풍부)
+      </p>
+    </div>
+  </div>
+
+  <h3>2.2 핵심 트릭: latent 가 "미래 frame" 을 짐작하도록 학습 ⭐</h3>
+
+  <div class="why-box">
+    <h4>Paper 의 가장 중요한 디자인</h4>
+    <p style="margin: 0;">
+      Qwen3-VL 의 latent z_i 가 <strong>현재 frame 만 보고</strong> → <strong>미래 frame 의 DINOv3 feature</strong> 와 비슷해지도록 학습.
+      → 즉 "곧 어떻게 될지 짐작" 능력 획득. <strong>Implicit world model</strong>.
+    </p>
+  </div>
+
+  <h4>그림으로</h4>
+
+  <div class="pipe">[학습 데이터 = 텔레오퍼레이션 demo, 시간 끝까지 다 녹화됨]
+
+시간:   t=0     t=1     t=2     ...     t+k     ...     t=T
+frame:  f_0    f_1    f_2     ...     f_{t+k}  ...     f_T
+                                       ↑
+                                  "미래 frame" (이미 디스크에 있음)
+
+[Phase 0 — 오프라인, 한 번만]
+f_{t+k}  ──→  DINOv3  ──→  target_t (4096-d → top-k 2560)
+                              ↓
+                          디스크 저장 (.npy)
+
+[Phase 1 — 학습 중, 매 batch]
+입력:    현재 frame f_t + instruction
+   ↓
+Qwen3-VL  ──→  latent z_1, ..., z_N
+                    ↓
+Loss = MSE(z_i, target_t)
+            ↑
+       precomputed (Qwen3-VL 은 미래 안 봄, 짐작해야 함)
+
+[Phase 2 — 추론 (실제 로봇)]
+현재 frame ──→ Qwen3-VL ──→ latent (학습된 "미래 짐작") ──→ action
+                                    ↑
+                            DINOv3, 실제 미래 frame 다 없음</div>
+
+  <div class="why-box">
+    <h4>"미래" 의 의미</h4>
+    <p style="margin: 0;">
+      DINOv3 가 미래를 예언하는 게 아님. <strong>demo 데이터는 이미 끝까지 녹화돼있어서 t+k 시점 frame 이 디스크에 있음.</strong>
+      DINOv3 는 그걸 그냥 인코딩. <strong>Qwen3-VL 가 학습 중에 "미래 frame 짐작" 능력</strong> 을 익히는 것.
+    </p>
+  </div>
+
+  <h4>비유: 시험 공부</h4>
+  <div class="compare-grid">
+    <div class="compare-card before">
+      <h5>학생 (Qwen3-VL latent)</h5>
+      <p style="margin: 0;">문제 (현재 frame) 만 보고 답 (미래 짐작) 추측 → 정답지와 비교</p>
+    </div>
+    <div class="compare-card after">
+      <h5>정답지 (DINOv3 target)</h5>
+      <p style="margin: 0;">선생님 (DINOv3) 이 미래 frame 보고 미리 만들어둔 정답지 (precomputed)</p>
+    </div>
+  </div>
+  <p>
+    <strong>학습 (공부)</strong>: 학생이 정답지 보면서 추측 능력 키움.
+    <strong>시험 (추론)</strong>: 학생만 — 정답지도, 미래 frame 도 없음. 학습한 능력으로 직접 답.
+  </p>
+
+  <h3>2.3 왜 DINOv3 를 target 으로?</h3>
+  <ul>
+    <li><strong>DINOv3 feature</strong>: spatial + semantic 정보가 매우 풍부 (vision foundation model)</li>
+    <li><strong>2560-d top-k</strong>: 4096-d 에서 가장 정보 많은 채널만 선택</li>
+    <li>→ latent 이 "장면의 spatial + semantic 의 압축" 으로 학습됨</li>
+    <li>→ <strong>RL 까지 끝나면</strong>: 환경 보상으로 reshape 되어 "task 성공으로 가는 plan" 까지 인코딩</li>
+  </ul>
+</section>
+
+<!-- §3 Architecture -->
+<section id="arch" class="card">
+  <span class="card-tag">§3 Architecture</span>
+  <h2>구조 — 4개 컴포넌트</h2>
+
+  <table>
+    <thead><tr><th>컴포넌트</th><th>역할</th><th>크기</th><th>학습?</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Qwen3-VL-4B</strong></td><td>LLM backbone — latent + action 둘 다 출력</td><td>4B</td><td>✅ LoRA</td></tr>
+      <tr><td><strong>SigLIP2-Large</strong></td><td>Vision encoder (이미지 → embedding)</td><td>~400M</td><td>❌ frozen</td></tr>
+      <tr><td><strong>DINOv3</strong></td><td>Latent target 추출 — 미래 frame 인코딩 (offline)</td><td>~1B</td><td>❌ 학습 X</td></tr>
+      <tr><td><strong>Value head</strong></td><td>RL critic — V(s) 예측</td><td>~5M MLP</td><td>✅ 학습</td></tr>
+    </tbody>
+  </table>
+
+  <h3>전체 데이터 흐름</h3>
+
+  <div class="pipe">[입력]
+이미지 ─→ SigLIP2 ─→ visual embed
+명령어 ─→ text embed
+                ↓
+        ┌──────────────────────────┐
+        │   Qwen3-VL-4B (공유)     │
+        │                          │
+        │   1. Latent 생성 (AR)    │
+        │      z_1 → z_2 → ... → z_N   │ ← 미래 짐작
+        │                          │
+        │   2. &lt;latent_end&gt;        │ ← hidden state 추출
+        │       ↓                  │
+        │       ├─→ LM head ─→ action tokens (parallel)
+        │       │                  │
+        │       └─→ Value MLP ─→ V(s)
+        │                          │
+        │   (KV cache 재활용 → 빠름) │
+        └──────────────────────────┘
+
+[학습 시 추가]
+미래 frame f_{t+k} ─→ DINOv3 ─→ target  (offline precomputed)
+                                  ↓
+                            MSE(z_i, target)  ← latent supervision</div>
+
+  <h3>핵심: Policy 와 Value 가 backbone 을 공유</h3>
+
+  <p>
+    별도 value network 없음. Qwen3-VL 의 <code>&lt;latent_end&gt;</code> hidden state 가
+    <strong>LM head</strong> (→ action) 와 <strong>Value MLP</strong> (→ V) 둘 다로 흘러감.
+  </p>
+
+  <ul>
+    <li>장점: 메모리 절약, feature 공유 → sample efficient</li>
+    <li>단점: value gradient 가 policy 망칠 수 있음 (보통 <code>λ_v = 0.5</code> 로 약화)</li>
+    <li>LLM-RL 표준 (RLHF / InstructGPT 와 같은 방식)</li>
+  </ul>
+
+  <h3>왜 latent 는 AR, action 은 parallel?</h3>
+  <ul>
+    <li><strong>Latent</strong>: 단계적 사고 (z_1 → z_2 → ...) 라 autoregressive 자연스러움</li>
+    <li><strong>Action</strong>: 한 step 의 7-DoF 동시 결정이라 parallel 이 빠름 (OpenVLA-OFT 식)</li>
+    <li><strong>KV cache 재활용</strong>: latent 단계 attention 결과를 action 단계에 그대로 사용</li>
+  </ul>
+</section>
+
+<!-- §4 LAPO -->
+<section id="lapo" class="card">
+  <span class="card-tag">§4 LAPO</span>
+  <h2>LAPO — PPO 를 latent 까지 확장</h2>
+
+  <h3>4.1 핵심 아이디어</h3>
+  <p>
+    LAPO = <strong>L</strong>atent <strong>A</strong>ction <strong>P</strong>olicy <strong>O</strong>ptimization.
+    PPO 와 거의 동일하되, <strong>action 뿐 아니라 latent 도 같이 업데이트</strong>.
+  </p>
+
+  <div class="equation">
+    ℒ<sub>policy</sub> = − 𝔼 [ ∑<sub>k ∈ {z, a}</sub> min(r<sup>k</sup> · Â, clip(r<sup>k</sup>) · Â) ]
+  </div>
+
+  <ul>
+    <li><strong>두 ratio 합산</strong>: <code>r<sup>a</sup></code> (action, discrete) + <code>r<sup>z</sup></code> (latent, continuous)</li>
+    <li><strong>같은 advantage Â 로 둘 다 업데이트</strong> → 환경 보상이 latent 까지 흘러감</li>
+    <li>Decision-step level GAE (token 별 X, step 별)</li>
+  </ul>
+
+  <h3>4.2 두 ratio 의 차이</h3>
+
+  <h4>Action ratio (discrete tokens)</h4>
+  <div class="equation">
+    r<sup>a</sup>(θ) = exp( log π<sub>θ</sub>(C) − log π<sub>θ_old</sub>(C) )
+  </div>
+  <p>표준 PPO 그대로 — token log-prob 차이.</p>
+
+  <h4>Latent ratio (continuous embeddings)</h4>
+  <div class="equation">
+    r<sup>z</sup>(θ) = exp( −½σ⁻² ∑<sub>i</sub> ‖ z<sub>i</sub><sup>old</sup> − z<sub>i</sub><sup>θ</sup> ‖² )
+  </div>
+
+  <h5>왜 이런 모양?</h5>
+  <p>
+    Discrete token 은 <code>P(token=X) = 0.3</code> 식 확률 있음 → log-prob 비교 가능.
+    Continuous latent (실수 벡터) 는 그런 확률 없음 → 대신 <strong>"새 policy 가 만든 z 와 옛 z 의 거리"</strong> 로 대체.
+  </p>
+
+  <div class="why-box">
+    <h4>Gaussian 가정</h4>
+    <p style="margin: 0;">
+      "Policy 가 z 를 출력할 때 사실은 평균 = 출력값 인 Gaussian 에서 sampling 한다" 고 가정.
+      그러면 두 Gaussian 의 likelihood ratio 가 자연스럽게 <code>exp(−‖Δz‖²/2σ²)</code> 형태가 됨.
+      <br><br>
+      <strong>직관</strong>: 새 z 가 옛 z 와 가까우면 ratio≈1 (변화 없음). 멀면 ratio→0 (clip 됨).
+      → PPO 의 "너무 멀리 가지 마라" 가 latent 공간에도 적용됨.
+    </p>
+  </div>
+
+  <p style="font-size: 0.9em; color: var(--fg-muted);">
+    Paper 도 솔직히 <em>"pragmatic choice"</em> 라 인정 — 깊은 이론 없음. 그냥 PPO clip 의 정신을 continuous 에 옮긴 trick.
+  </p>
+
+  <h3>4.3 Value head 의 학습</h3>
+
+  <h4>Value 가 뭐 했더라?</h4>
+  <p>
+    <code>V(s)</code> = "이 state 에서 앞으로 받을 보상의 기댓값" 예측. PPO 의 critic.
+    <strong>policy 업데이트의 신호인 advantage</strong> 를 만들려면 필요:
+  </p>
+  <div class="equation">
+    A_t = R_t − V(s_t)
+  </div>
+  <p>
+    "이번 step 이 예상보다 좋았으면 (A>0) policy 강화, 나빴으면 (A&lt;0) 약화" — RL 의 핵심 신호.
+  </p>
+
+  <h4>Ground truth: 실제 받은 보상의 누적합</h4>
+
+  <div class="pipe">[한 episode (예: pick up cup 시도)]
+t=0:  state s_0 → action → r_0=0
+t=1:  state s_1 → action → r_1=0
+...
+t=19: state s_19 → action → r_19=1   (성공)
+
+[Episode 끝나면 거꾸로 계산]
+R_19 = r_19 = 1
+R_18 = r_18 + γ · R_19 = 0.99
+R_17 = r_17 + γ · R_18 = 0.98
+...
+R_0  = r_0 + γ · R_1 ≈ 0.82
+
+→ 각 step 마다 R_t 가 "그 시점부터 끝까지 받은 보상의 누적합"
+→ 이게 Value 의 ground truth!</div>
+
+  <div class="equation">
+    ℒ<sub>value</sub> = ( V(s<sub>t</sub>) − R<sub>t</sub> )²
+  </div>
+
+  <p>매 step 마다 <code>(V_pred, R_target)</code> pair → MSE → Value head 와 backbone 까지 학습.</p>
+
+  <div class="warn-box">
+    <h4>⚠️ Sparse reward 의 어려움</h4>
+    <p style="margin: 0;">
+      LIBERO 는 success=1 외엔 reward=0. → R_t 대부분 작음 → Value 학습 어려움.
+      <strong>이게 SFT warm-up 이 필수인 이유</strong> — cold start RL 은 거의 안 됨.
+    </p>
+  </div>
+
+  <h3>4.4 전체 loss</h3>
+
+  <div class="equation">
+    ℒ<sub>total</sub> = ℒ<sub>action</sub> + λ<sub>1</sub> · ℒ<sub>latent</sub> + λ<sub>2</sub> · ℒ<sub>value</sub>
+  </div>
+
+  <p>3 loss 가 같은 backbone 에 동시 backprop → policy / value / latent 모두 학습.</p>
+
+  <h3>4.5 Adaptive 추론 길이</h3>
+
+  <p>
+    Latent 시퀀스 길이가 고정이면 비효율 — 쉬운 task 는 짧게, 어려운 task 는 길게 생각하는 게 자연스러움.
+  </p>
+
+  <div class="pipe">[고정 길이 (8개)]
+z_1 ... z_8 → action   ← 쉬운 task 도 8번 생각, 낭비
+
+[Adaptive (LaST-R1)]
+쉬운 task:    z_1, z_2 → &lt;latent_end&gt; → action    (3번만)
+어려운 task: z_1, ..., z_8 → &lt;latent_end&gt; → action  (8번 다)</div>
+
+  <ul>
+    <li><strong>&lt;latent_end&gt; token</strong>: "생각 끝" 신호. 위치 자체도 학습됨</li>
+    <li>학습 때: temperature sampling 으로 다양한 길이 탐색</li>
+    <li>추론 때: <code>p(&lt;latent_end&gt;) ≥ 0.99</code> 면 멈춤</li>
+    <li>Best M=4 (후보 위치 수) → 99.8% success</li>
+  </ul>
+</section>
+
+<!-- §5 Results -->
+<section id="result" class="card">
+  <span class="card-tag">§5 Results</span>
+  <h2>실험 + 결과</h2>
+
+  <h3>5.1 LIBERO 4-suite</h3>
+
+  <table>
+    <thead><tr><th>Suite</th><th>OpenVLA</th><th>π0.5</th><th>πRL</th><th><strong>LaST-R1</strong></th></tr></thead>
+    <tbody>
+      <tr><td>Spatial</td><td class="num">84.7</td><td class="num">97.9</td><td class="num">98.1</td><td class="num good">100.0</td></tr>
+      <tr><td>Object</td><td class="num">88.4</td><td class="num">98.8</td><td class="num">99.5</td><td class="num good">100.0</td></tr>
+      <tr><td>Goal</td><td class="num">79.2</td><td class="num">95.8</td><td class="num">96.4</td><td class="num good">99.8</td></tr>
+      <tr><td>Long</td><td class="num">53.7</td><td class="num">95.1</td><td class="num">94.0</td><td class="num good">99.8</td></tr>
+      <tr><td><strong>평균</strong></td><td class="num">76.5</td><td class="num">96.9</td><td class="num">94.0</td><td class="num good">99.9</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.2 Real-world (Franka)</h3>
+
+  <table>
+    <thead><tr><th>Task</th><th>π0.5</th><th><strong>LaST-R1</strong></th><th>차이</th></tr></thead>
+    <tbody>
+      <tr><td>Insert Hexagon</td><td class="num">45%</td><td class="num good">90%</td><td>+45%p</td></tr>
+      <tr><td>Open Zipper</td><td class="num">75%</td><td class="num good">95%</td><td>+20%p</td></tr>
+      <tr><td>Wipe Vase</td><td class="num">80%</td><td class="num good">95%</td><td>+15%p</td></tr>
+      <tr><td>Open Bottle Cap</td><td class="num">85%</td><td class="num good">95%</td><td>+10%p</td></tr>
+      <tr><td><strong>평균</strong></td><td class="num">71.25%</td><td class="num good">93.75%</td><td><strong>+22.5%p</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.3 핵심 ablation</h3>
+
+  <table>
+    <thead><tr><th>Ablation</th><th>결과</th></tr></thead>
+    <tbody>
+      <tr><td>DINOv3 vs Global pooling</td><td>99.8 vs 96.8 (+3.0)</td></tr>
+      <tr><td>N_z=8 vs N_z=0 (action only)</td><td>98.4 vs 95.0 (+3.4)</td></tr>
+      <tr><td>Adaptive M=4 vs Fixed</td><td>99.8 vs 98.4 (+1.4)</td></tr>
+      <tr><td>RL vs SFT only (real-world)</td><td>93.75 vs 52.5 (+41pp)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.4 Robustness (perturbation)</h3>
+
+  <table>
+    <thead><tr><th>Perturbation</th><th>π0.5 drop</th><th>LaST-R1 drop</th></tr></thead>
+    <tbody>
+      <tr><td>Unseen objects</td><td class="bad">−30%</td><td class="good">−15%</td></tr>
+      <tr><td>Background 변화</td><td class="bad">−10%</td><td class="good">−5%</td></tr>
+      <tr><td>Lighting 변화</td><td class="bad">−25%</td><td class="good">−10%</td></tr>
+    </tbody>
+  </table>
+
+  <p>→ <strong>2~2.5배 robust</strong>. RL 이 latent 공간을 일반화 강하게 reshape.</p>
+
+  <h3>5.5 추론 속도</h3>
+  <ul>
+    <li>ECoT (token CoT): <strong>~1350 ms / rollout</strong></li>
+    <li>LaST-R1 (latent): <strong>135 ms / rollout</strong></li>
+    <li>→ 10× 빠름 (같은 reasoning capability 인데)</li>
+  </ul>
+</section>
+
+<!-- §6 Discussion -->
+<section id="discuss" class="card">
+  <span class="card-tag">§6 Discussion</span>
+  <h2>발표 포인트 + 약점</h2>
+
+  <h3>발표 흥미점</h3>
+  <ol>
+    <li><strong>1 demo + RL 로 99.9%</strong> — pretrained knowledge 가 RL 신호로 unlock</li>
+    <li><strong>"미래 짐작" 메커니즘</strong> — DINOv3 가 단순 visual prior 가 아니라 future feature target</li>
+    <li><strong>Latent 이 RL 로 reshape</strong> — SFT only (LaRA-VLA 97.9%) vs SFT+RL (99.9%) 차이가 핵심</li>
+    <li><strong>10배 빠른 추론</strong> — real-time 로봇 제어 가능</li>
+    <li><strong>LLM-RL 표준 (shared trunk + value head)</strong> 을 VLA 에 적용</li>
+  </ol>
+
+  <h3>약점 / 비판거리</h3>
+
+  <details open>
+    <summary>① "Reasoning" 이라는 주장은 과장 가능</summary>
+    <div class="body">
+      <p>
+        Latent z 가 진짜 "reasoning" 인지, 아니면 단순히 <strong>미래 frame 의 visual feature aggregation</strong> 인지 불명확.
+        DINOv3 target 자체가 visual feature 라 latent 도 visual 일 가능성. <strong>"Reasoning" 검증 ablation 없음</strong>.
+      </p>
+    </div>
+  </details>
+
+  <details>
+    <summary>② 핵심 ablation 누락</summary>
+    <div class="body">
+      <ul>
+        <li>DINOv3 target 완전 제거 (random target 으로 대체) 실험 없음</li>
+        <li>λ_dino (MSE weight) sensitivity 없음</li>
+        <li>"미래 frame" 의 k (몇 step 앞) sweep 없음</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>③ GPU / wall-clock 명시 안 됨</summary>
+    <div class="body">
+      <p>학습 시간 정확히 모름 → 재현 비용 추정 어려움. 추정: 4× 3090 으로 4~6일.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>④ LIBERO saturation</summary>
+    <div class="body">
+      <p>99.9% 는 거의 ceiling. LIBERO-Plus / LIBERO-PRO 같은 OOD 셋업에서 검증 필요. paper 의 robustness 표는 자체 perturbation.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>⑤ 코드 공개 여부</summary>
+    <div class="body">
+      <p>Project page 있지만 GitHub repo 명시 없음. 재현 어려울 수 있음. LaRA-VLA (코드 공개) 가 backbone 동일하니 우회 가능.</p>
+    </div>
+  </details>
+</section>
+
+<!-- §7 Our Research -->
+<section id="ours" class="card">
+
+</body>
+</html>

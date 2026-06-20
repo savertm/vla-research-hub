@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Fast-WAM + VLA-JEPA 비판 — DiT 구조 deep-dive</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --primary: #2563eb; --accent: #9333ea; --good: #16a34a;
+      --warn: #f59e0b; --bad: #dc2626; --bg: #f8fafc;
+      --card: #ffffff; --text: #1e293b; --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.65; margin: 0; padding: 32px 16px; }
+    .container { max-width: 1040px; margin: 0 auto; }
+    h1 { font-size: 32px; color: var(--primary); margin: 0 0 4px 0; }
+    h2 { font-size: 24px; color: var(--accent); margin-top: 40px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+    h3 { font-size: 18px; color: var(--text); margin-top: 24px; }
+    h4 { color: var(--primary); margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 24px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card.primary { border-left: 5px solid var(--primary); }
+    .card.good { border-left: 5px solid var(--good); }
+    .card.warn { border-left: 5px solid var(--warn); }
+    .card.bad { border-left: 5px solid var(--bad); }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px;
+      font-size: 12px; font-weight: 600; margin-right: 6px; }
+    .badge.primary { background: #dbeafe; color: var(--primary); }
+    .badge.good { background: #d1fae5; color: var(--good); }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.bad { background: #fecaca; color: var(--bad); }
+    .badge.neutral { background: #e2e8f0; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; font-weight: 600; }
+    .big-quote { font-size: 18px; font-weight: 500; color: var(--accent);
+      border-left: 4px solid var(--accent); padding: 12px 20px; margin: 16px 0;
+      background: #faf5ff; border-radius: 0 8px 8px 0; }
+    pre { background: #1e293b; color: #e2e8f0; padding: 16px; border-radius: 8px;
+      overflow-x: auto; font-size: 13px; line-height: 1.5; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 14px; color: var(--accent); }
+    pre code { background: transparent; color: inherit; padding: 0; }
+    .key-insight { background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+      border: 1px solid #c4b5fd; border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+    .key-insight strong { color: var(--accent); }
+    .toc { background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 20px; margin: 16px 0; font-size: 14px; }
+    .toc a { color: var(--primary); text-decoration: none; margin-right: 12px; }
+    .toc a:hover { text-decoration: underline; }
+    .source { font-size: 12px; color: var(--muted); }
+    .source a { color: var(--primary); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>🌐 Fast-WAM + VLA-JEPA 비판</h1>
+  <p class="subtitle">
+    <span class="badge warn">기술 deep-dive</span>
+    <span class="badge primary">DiT/Flow Matching 구조</span>
+    <span class="badge bad">VLA-JEPA SOTA 의심받는 중</span>
+    <span class="badge neutral">2026-06-17</span>
+  </p>
+
+  <div class="card primary">
+    <h3>TL;DR</h3>
+    <ul>
+      <li><strong>Fast-WAM</strong> (2026-03, Tsinghua + Galaxea) — World Action Model 계열에서 "test-time future imagination"을 제거하고 단일 forward pass로 190ms 추론 달성. LIBERO 97.6%, RoboTwin 91.8%.</li>
+      <li><strong>VLA-JEPA 비판 누적</strong> — LIBERO-PRO에서 perturbation 시 SOTA 모델들 0%로 붕괴, LIBERO-Plus에서 VLA-JEPA가 77.9%로 WAM 계열에 패배, SimplerEnv WidowX-Spoon에서 12.5% 폭락.</li>
+      <li><strong>DiT/Flow Matching</strong> — VLA-JEPA 핵심 action head 구조 분석. Diffusion Transformer + Flow Matching이 어떻게 작동하는지 step-by-step.</li>
+    </ul>
+  </div>
+
+  <div class="toc">
+    <strong>목차:</strong>
+    <a href="#fastwam">1. Fast-WAM 분석</a>
+    <a href="#dit">2. DiT/Diffusion 보충</a>
+    <a href="#critique">3. VLA-JEPA 비판 5가지</a>
+    <a href="#sources">4. 출처</a>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="fastwam">1. Fast-WAM이란?</h2>
+
+  <div class="card">
+    <h3>1.1 핵심 주장 한 줄</h3>
+    <div class="big-quote">
+      "WAM (World Action Model)의 성능 이득은 video co-training에서 오는 것이지,
+      test-time future imagination에서 오는 게 아니다. 그러니 imagination을 빼고
+      single forward pass로 가도 성능 유지된다."
+    </div>
+    <p>arXiv:2603.16666 (2026-03-17). Tianyuan Yuan, Zibin Dong, Yicheng Liu, Hang Zhao
+       (Tsinghua IIIS + Galaxea AI). 프로젝트: <a href="https://yuantianyuan01.github.io/FastWAM/">FastWAM project page</a></p>
+  </div>
+
+  <div class="card">
+    <h3>1.2 아키텍처</h3>
+    <table>
+      <tr><th>컴포넌트</th><th>크기</th><th>역할</th></tr>
+      <tr><td>Wan2.2 video DiT (frozen)</td><td>~5B</td><td>video diffusion으로 사전학습된 backbone</td></tr>
+      <tr><td>Action expert (chunked decoder)</td><td>~1B</td><td>video DiT latent → action chunk</td></tr>
+      <tr><td><strong>총합</strong></td><td><strong>~6B</strong></td><td>π0/π0.5 (~3B)의 2배 크기</td></tr>
+    </table>
+    <p>핵심 트릭: <strong>video DiT는 학습 때만 video 생성으로 co-train하고, 추론 때는 video 생성을 호출하지 않음.</strong> 그래서 추론은 single forward pass = 190ms.</p>
+    <p>이 패턴은 VLA-JEPA의 V-JEPA2와 구조적으로 동일 — "training-only world model + inference-time policy head"가 점차 표준이 되는 중.</p>
+  </div>
+
+  <div class="card">
+    <h3>1.3 속도 비교</h3>
+    <table>
+      <tr><th>모델</th><th>latency</th><th>비고</th></tr>
+      <tr><td>FASTerVLA</td><td>112 ms</td><td>가장 빠름</td></tr>
+      <tr><td>π0</td><td>176 ms</td><td>diffusion 기반</td></tr>
+      <tr><td><strong>Fast-WAM</strong></td><td><strong>190 ms</strong></td><td>WAM 계열에서 가장 빠름</td></tr>
+      <tr><td>π0-FAST</td><td>197–556 ms</td><td>(action tokenizer 적용)</td></tr>
+      <tr><td>Fast-WAM-IDM (imagine-then-execute)</td><td>810 ms</td><td>video generation 켰을 때 ~4× 느려짐</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>1.4 성능 (LIBERO + RoboTwin)</h3>
+    <table>
+      <tr><th>벤치마크</th><th>Fast-WAM</th><th>π0.5</th><th>VLA-JEPA</th><th>Motus (WAM)</th><th>LingBot-VA (WAM)</th></tr>
+      <tr><td>LIBERO (4-suite avg)</td><td><strong>97.6%</strong></td><td>96.9</td><td>97.2</td><td>97.7</td><td>98.5</td></tr>
+      <tr><td>RoboTwin 2.0 avg</td><td><strong>91.8%</strong></td><td>?</td><td>?</td><td>77.3 (no pretrain)</td><td>80.6 (no pretrain)</td></tr>
+      <tr><td>Real-world towel folding</td><td>π0.5와 비등</td><td>—</td><td>?</td><td>?</td><td>?</td></tr>
+    </table>
+    <p><strong>중요한 ablation</strong>: video co-training을 빼면 real-world towel folding이 <strong>10%로 붕괴</strong>.
+       즉 "video pretraining 자체가 성능의 원천"임을 확인.</p>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="dit">2. DiT/Diffusion 보충 (구조 이해용)</h2>
+
+  <div class="card primary">
+    <h3>2.1 Diffusion이 뭐 하는 거?</h3>
+    <p>한 줄: <strong>"노이즈에서 데이터를 되돌리는 방법"을 배우는 모델</strong>.</p>
+    <pre>학습:
+  1. 데이터 x₀ + 노이즈 ε  →  x_t (잡음 섞인 버전, T단계)
+  2. 모델 학습: "x_t에서 ε이 뭐였는지 맞춰봐"
+
+추론:
+  순수 노이즈 x_T  →  모델이 ε 예측  →  x_{t-1}로 한 단계 디노이징  →  ... → x₀</pre>
+    <p>Stable Diffusion이 이걸로 이미지 만든다. 그런데 step 수가 1000개라 느림.</p>
+  </div>
+
+  <div class="card">
+    <h3>2.2 DiT = Diffusion Transformer (Peebles &amp; Xie 2023)</h3>
+    <p>기존엔 디노이징을 <strong>U-Net</strong>으로 했음. DiT는 그걸 <strong>Transformer</strong>로 갈아엎음.</p>
+    <ul>
+      <li>입력 (noisy patches) → patchify → Transformer blocks → predict ε</li>
+      <li>각 block에 <strong>adaLN-Zero</strong> (Adaptive LayerNorm) — 외부 조건 c (timestep, class label, text embedding)를 LayerNorm 스케일에 주입</li>
+    </ul>
+    <table>
+      <tr><th>크기</th><th>layers</th><th>dim</th><th>heads</th><th>params</th></tr>
+      <tr><td>DiT-S</td><td>12</td><td>384</td><td>6</td><td>33M</td></tr>
+      <tr><td><strong>DiT-B</strong></td><td><strong>12</strong></td><td><strong>768</strong></td><td><strong>12</strong></td><td><strong>130M</strong></td></tr>
+      <tr><td>DiT-L</td><td>24</td><td>1024</td><td>16</td><td>458M</td></tr>
+      <tr><td>DiT-XL</td><td>28</td><td>1152</td><td>16</td><td>675M</td></tr>
+    </table>
+    <p>VLA-JEPA가 쓰는 건 <strong>DiT-B (130M params)</strong>. 전체 모델의 5% 정도. 작음.</p>
+  </div>
+
+  <div class="card">
+    <h3>2.3 Flow Matching — DiT의 추론을 빠르게 만든 트릭</h3>
+    <p>Diffusion 1000 step 너무 느림 → <strong>Flow Matching (Lipman 2022)</strong>:</p>
+    <div class="big-quote">
+      "노이즈에서 데이터로 직선 흐름(velocity field) v(x_t, t)를 학습.
+      ODE로 한 번에 적분. 10 step이면 충분."
+    </div>
+    <p>같은 Transformer backbone(DiT)을 재사용. VLA-JEPA의 DiT-B는 Flow Matching으로 학습된 케이스.</p>
+  </div>
+
+  <div class="card">
+    <h3>2.4 VLA-JEPA에서 DiT-B의 역할</h3>
+    <pre>입력:
+  condition c = embodied_action_tokens (eat)
+    shape: (1, 32 tokens, 2048-dim)  ← Qwen3-VL 마지막 layer에서 추출
+  noisy action z_t
+    shape: (7 future actions, 7 DoF)
+  timestep t
+
+DiT-B forward pass:
+  z_t를 49-token 시퀀스로 변환
+  eat를 cross-attention condition으로
+  AdaLN-Zero가 t를 정규화 스케일로 주입
+  → velocity v(z_t, t) 예측
+
+ODE solver (10 step):
+  z_{t+dt} = z_t + v · dt
+  → z_1 = 깨끗한 7-action chunk (normalized [-1, 1])
+
+후처리: unnormalize → 실제 7-DoF robot action</pre>
+  </div>
+
+  <div class="card">
+    <h3>2.5 전체 VLA-JEPA 흐름도</h3>
+    <pre>┌──────────────────────────────────────────────────────────────┐
+│ 입력: 이미지(2 view) + 상태(8-d) + 텍스트("pick up bowl")       │
+└──────────────────────────────────────────────────────────────┘
+                              ↓
+┌──────────────────────────────────────────────────────────────┐
+│ Qwen3-VL-2B (frozen, 28 layers, ~2B params)                  │
+│ - vision encoder: 이미지 → patch embeddings                  │
+│ - tokenizer: 텍스트 → text tokens                             │
+│ - 28 transformer layers cross-attention (multimodal fusion)   │
+└──────────────────────────────────────────────────────────────┘
+                              ↓
+┌──────────────────────────────────────────────────────────────┐
+│ 마지막 layer에서 &lt;embodied_action&gt; 토큰 32개 추출              │
+│ → eat: (1, 32, 2048)                                         │
+└──────────────────────────────────────────────────────────────┘
+                              ↓
+              ┌───────────────┴────────────────┐
+              ↓                                 ↓
+┌──────────────────────────┐  ┌─────────────────────────────────┐
+│ V-JEPA2 Predictor        │  │ DiT-B action head (130M)        │
+│ (training-only)          │  │ - condition: eat                │
+│ - eat → predict eat'     │  │ - Flow Matching, 10 ODE step    │
+│ - "compress + predict"   │  │ - output: 7 actions × 7 DoF     │
+│   목표로 eat 정규화        │  │                                 │
+│ - 추론 때는 호출 안 함     │  │                                 │
+└──────────────────────────┘  └─────────────────────────────────┘
+                                              ↓
+                              ┌─────────────────────────────────┐
+                              │ unnormalize (per-dataset min/max) │
+                              │ → 7-DoF robot action              │
+                              └─────────────────────────────────┘</pre>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="critique">3. VLA-JEPA 비판 5가지</h2>
+
+  <div class="card warn">
+    <p>VLA-JEPA 논문(arXiv:2602.10098, 2026-02)이 LIBERO 97.2%로 SOTA 주장.
+       그런데 최근 2025-2026 사이에 <strong>"이 숫자가 의미 있나"</strong>라는 비판이 누적됨.</p>
+  </div>
+
+  <h3>비판 1 — LIBERO 자체가 깨졌다 (LIBERO-PRO)</h3>
+  <div class="card bad">
+    <p>arXiv:2510.03827 (Zhou et al., 2025-10) "LIBERO-PRO":</p>
+    <div class="big-quote">
+      "Standard LIBERO에서 &gt;90% 점수 받는 SOTA 모델들이, object/initial state/instruction/environment
+       에 작은 perturbation만 가하면 <strong>0.0%</strong>로 붕괴한다. 이건 SOTA가 아니라
+       <em>action sequence 암기</em>다."
+    </div>
+    <p>VLA-JEPA, OpenVLA, π0 다 같은 패턴. 즉 "LIBERO 97%"는 robustness 증거가 아니라
+       train/test 분포 동일 가정의 산물.</p>
+  </div>
+
+  <h3>비판 2 — Robust 벤치마크에서 VLA-JEPA가 WAM에게 짐</h3>
+  <div class="card bad">
+    <p>arXiv:2603.22078 (Zhang et al., 2026-03) "Do World Action Models Generalize Better than VLAs?":</p>
+    <table>
+      <tr><th>모델</th><th>LIBERO-Plus</th></tr>
+      <tr><td>π0.5</td><td>85.7%</td></tr>
+      <tr><td>Cosmos-Policy (WAM)</td><td>82.2%</td></tr>
+      <tr><td><strong>VLA-JEPA</strong></td><td><strong>77.9%</strong></td></tr>
+    </table>
+    <p>결론: <em>"WAMs dominate on visual perturbations (noise, lighting, layout, background)"</em>.</p>
+    <p>아이러니: VLA-JEPA의 latent abstraction은 "픽셀 잡음을 버린다"는 게 강점이어야 하는데,
+       정작 픽셀 공간 WAM이 시각 perturbation에 더 강함.</p>
+  </div>
+
+  <h3>비판 3 — Dexterous task에서 폭락</h3>
+  <div class="card bad">
+    <p>SimplerEnv WidowX Spoon: VLA-JEPA <strong>12.5%</strong> vs LAPA 70.8%.
+       VLA-JEPA 논문 본문에서도 <em>"generalization capability of VLA-JEPA is less robust than π0.5
+       in some real-world scenarios"</em>라고 자인.</p>
+  </div>
+
+  <h3>비판 4 — JEPA 자체의 구조적 취약함</h3>
+  <div class="card warn">
+    <p>여러 최근 논문이 지적:</p>
+    <ul>
+      <li>LeWorldModel (arXiv:2603.19312): "JEPA-style training은 collapse(모든 입력이 같은 표현으로
+          매핑됨)에 매우 취약하다"</li>
+      <li>JEPA-VLA (Miao et al., arXiv:2602.11832): "VLA-JEPA처럼 joint training 하지 말고,
+          <em>pretrained</em> V-JEPA 2 embedding을 쓰는 게 맞다" — 우회적이지만 VLA-JEPA 학습 방식 비판</li>
+      <li>V-JEPA rollout: "long horizon에서 성능 저하, encoder 품질에 강하게 의존"</li>
+    </ul>
+  </div>
+
+  <h3>비판 5 — LeCun의 JEPA promise가 action으로 이전되지 않음</h3>
+  <div class="card warn">
+    <p>V-JEPA 2-AC: 62시간 무라벨 로봇 비디오로 학습해서 "move the cup" task 80%.
+       "강하지만 여전히 좁은" 수준. 독립 리뷰 (Bandaru, Lett):</p>
+    <p class="big-quote">
+      "JEPA's <strong>action planning ability remains limited</strong> — this is the open weakness
+      of the entire program."
+    </p>
+  </div>
+
+  <div class="key-insight">
+    <strong>결론 한 줄:</strong> 이 5가지 비판이 모두 같은 곳을 가리킨다 — <strong>"latent abstraction만으로는 충분하지 않다"</strong>.
+    Robustness가 약하고, dexterous에서 무너지고, collapse에 취약하고, planning이 안 됨.
+    Fast-WAM이 등장한 지금, video pretraining + 가벼운 inference라는 새 표준이 형성되는 중.
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="sources">4. 출처</h2>
+
+  <div class="card">
+    <h3>Fast-WAM</h3>
+    <ul class="source">
+      <li><a href="https://arxiv.org/abs/2603.16666">arxiv:2603.16666</a> — Fast-WAM original, 2026-03-17</li>
+      <li><a href="https://arxiv.org/html/2603.16666v1">HTML 풀버전</a> — 모든 baseline 표</li>
+      <li><a href="https://yuantianyuan01.github.io/FastWAM/">FastWAM project page</a> — 190ms, LIBERO 97.6, RoboTwin 91.8</li>
+    </ul>
+    <h3>VLA-JEPA 비판</h3>
+    <ul class="source">
+      <li><a href="https://arxiv.org/abs/2510.03827">arxiv:2510.03827</a> — LIBERO-PRO (Zhou et al.) — "&gt;90% 모델이 perturbation 시 0%"</li>
+      <li><a href="https://arxiv.org/abs/2603.22078">arxiv:2603.22078</a> — "WAM vs VLA generalization" (Zhang et al.) — VLA-JEPA LIBERO-Plus 77.9%</li>
+      <li><a href="https://arxiv.org/abs/2602.11832">arxiv:2602.11832</a> — JEPA-VLA (Miao et al.) — VLA-JEPA joint training 비판</li>
+      <li><a href="https://arxiv.org/html/2603.19312v1">arxiv:2603.19312</a> — LeWorldModel — JEPA collapse 취약성</li>
+    </ul>
+    <h3>원본 VLA-JEPA</h3>
+    <ul class="source">
+      <li><a href="https://arxiv.org/abs/2602.10098">arxiv:2602.10098</a> — VLA-JEPA, 2026-02</li>
+      <li><a href="https://ginwind.github.io/VLA-JEPA/">project page</a> — LIBERO 97.2, WidowX-Spoon 12.5%</li>
+    </ul>
+    <h3>DiT / Flow Matching</h3>
+    <ul class="source">
+      <li>Peebles &amp; Xie, "Scalable Diffusion Models with Transformers" (DiT, ICCV 2023)</li>
+      <li>Lipman et al., "Flow Matching for Generative Modeling" (NeurIPS 2022)</li>
+    </ul>
+    <h3>JEPA 독립 리뷰</h3>
+    <ul class="source">
+      <li><a href="https://rohitbandaru.github.io/blog/JEPA-Deep-Dive/">Bandaru — JEPA deep dive</a></li>
+      <li><a href="https://malcolmlett.medium.com/critical-review-of-lecuns-introductory-jepa-paper-fabe5783134e">Lett — critical review</a></li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>
